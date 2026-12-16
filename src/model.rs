@@ -7,6 +7,24 @@ pub type Time = u64;
 pub struct Problem {
     pub machines: Vec<Machine>,
     pub operations: Vec<Operation>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<Resource>,
+}
+
+/// A renewable pool shared by all machines. Capacity is consumed only while
+/// an operation processes, during `[start, end)`. Setup consumes no capacity.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Resource {
+    pub id: String,
+    pub capacity: u64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ResourceUse {
+    pub resource: usize,
+    pub amount: u64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -53,6 +71,8 @@ pub struct Operation {
     pub weight: u64,
     #[serde(default)]
     pub family: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub resources: Vec<ResourceUse>,
 }
 
 fn default_weight() -> u64 {
