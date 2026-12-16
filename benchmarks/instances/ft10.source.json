@@ -1,0 +1,9 @@
+{
+  "name": "ft10",
+  "url": "https://raw.githubusercontent.com/or-tools/data/7f6805739fcf99737ada0e026e15be6e5a965b0f/jobshop/ft10",
+  "revision": "7f6805739fcf99737ada0e026e15be6e5a965b0f",
+  "sha256": "6afa8b38869fbf683cb2225272e1b226a2b0f70f720bc048335cb0d8967d3c55",
+  "license": "Apache-2.0",
+  "published_optimum": 930,
+  "note": "Literature optimum is metadata, not a proof emitted by this solver."
+}

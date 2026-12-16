@@ -1,0 +1,9 @@
+{
+  "name": "la16",
+  "url": "https://raw.githubusercontent.com/or-tools/data/7f6805739fcf99737ada0e026e15be6e5a965b0f/jobshop/la16",
+  "revision": "7f6805739fcf99737ada0e026e15be6e5a965b0f",
+  "sha256": "fea96d5120fdcdaecc47b1e503556e98394d0903ef0898ea3aacc76a4fd42302",
+  "license": "Apache-2.0",
+  "published_optimum": 945,
+  "note": "Literature optimum is metadata, not a proof emitted by this solver."
+}

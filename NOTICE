@@ -1,0 +1,10 @@
+scheduling-solver-rs
+
+Public job-shop benchmark data under benchmarks/instances are converted from
+or-tools/data, revision 7f6805739fcf99737ada0e026e15be6e5a965b0f,
+distributed under the Apache License, Version 2.0.
+https://github.com/or-tools/data
+
+Fisher-Thompson (ft*) and Lawrence (la*) instance names retain their established
+research identifiers. Each source sidecar records the original file and hash.
+The JSON representation and benchmark tools were written for this project.

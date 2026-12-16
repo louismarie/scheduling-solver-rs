@@ -1,0 +1,811 @@
+{
+  "machines": [
+    {
+      "id": "m0",
+      "unavailable": [],
+      "setup_times": []
+    },
+    {
+      "id": "m1",
+      "unavailable": [],
+      "setup_times": []
+    },
+    {
+      "id": "m2",
+      "unavailable": [],
+      "setup_times": []
+    },
+    {
+      "id": "m3",
+      "unavailable": [],
+      "setup_times": []
+    },
+    {
+      "id": "m4",
+      "unavailable": [],
+      "setup_times": []
+    }
+  ],
+  "operations": [
+    {
+      "id": "o0",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 21
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o1",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 53
+        }
+      ],
+      "predecessors": [
+        0
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o2",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 95
+        }
+      ],
+      "predecessors": [
+        1
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o3",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 55
+        }
+      ],
+      "predecessors": [
+        2
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o4",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 34
+        }
+      ],
+      "predecessors": [
+        3
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o5",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 21
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o6",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 52
+        }
+      ],
+      "predecessors": [
+        5
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o7",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 16
+        }
+      ],
+      "predecessors": [
+        6
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o8",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 26
+        }
+      ],
+      "predecessors": [
+        7
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o9",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 71
+        }
+      ],
+      "predecessors": [
+        8
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o10",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 39
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o11",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 98
+        }
+      ],
+      "predecessors": [
+        10
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o12",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 42
+        }
+      ],
+      "predecessors": [
+        11
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o13",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 31
+        }
+      ],
+      "predecessors": [
+        12
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o14",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 12
+        }
+      ],
+      "predecessors": [
+        13
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o15",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 77
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o16",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 55
+        }
+      ],
+      "predecessors": [
+        15
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o17",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 79
+        }
+      ],
+      "predecessors": [
+        16
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o18",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 66
+        }
+      ],
+      "predecessors": [
+        17
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o19",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 77
+        }
+      ],
+      "predecessors": [
+        18
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o20",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 83
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o21",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 34
+        }
+      ],
+      "predecessors": [
+        20
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o22",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 64
+        }
+      ],
+      "predecessors": [
+        21
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o23",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 19
+        }
+      ],
+      "predecessors": [
+        22
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o24",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 37
+        }
+      ],
+      "predecessors": [
+        23
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o25",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 54
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o26",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 43
+        }
+      ],
+      "predecessors": [
+        25
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o27",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 79
+        }
+      ],
+      "predecessors": [
+        26
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o28",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 92
+        }
+      ],
+      "predecessors": [
+        27
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o29",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 62
+        }
+      ],
+      "predecessors": [
+        28
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o30",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 69
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o31",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 77
+        }
+      ],
+      "predecessors": [
+        30
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o32",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 87
+        }
+      ],
+      "predecessors": [
+        31
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o33",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 87
+        }
+      ],
+      "predecessors": [
+        32
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o34",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 93
+        }
+      ],
+      "predecessors": [
+        33
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o35",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 38
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o36",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 60
+        }
+      ],
+      "predecessors": [
+        35
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o37",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 41
+        }
+      ],
+      "predecessors": [
+        36
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o38",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 24
+        }
+      ],
+      "predecessors": [
+        37
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o39",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 83
+        }
+      ],
+      "predecessors": [
+        38
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o40",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 17
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o41",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 49
+        }
+      ],
+      "predecessors": [
+        40
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o42",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 25
+        }
+      ],
+      "predecessors": [
+        41
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o43",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 44
+        }
+      ],
+      "predecessors": [
+        42
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o44",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 98
+        }
+      ],
+      "predecessors": [
+        43
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o45",
+      "alternatives": [
+        {
+          "machine": 4,
+          "duration": 77
+        }
+      ],
+      "predecessors": [],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o46",
+      "alternatives": [
+        {
+          "machine": 3,
+          "duration": 79
+        }
+      ],
+      "predecessors": [
+        45
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o47",
+      "alternatives": [
+        {
+          "machine": 2,
+          "duration": 43
+        }
+      ],
+      "predecessors": [
+        46
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o48",
+      "alternatives": [
+        {
+          "machine": 1,
+          "duration": 75
+        }
+      ],
+      "predecessors": [
+        47
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    },
+    {
+      "id": "o49",
+      "alternatives": [
+        {
+          "machine": 0,
+          "duration": 96
+        }
+      ],
+      "predecessors": [
+        48
+      ],
+      "release": 0,
+      "due": null,
+      "weight": 1,
+      "family": null
+    }
+  ]
+}
