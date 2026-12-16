@@ -1,0 +1,14 @@
+{
+  "kind": "synthetic",
+  "generator": "Python random.Random",
+  "seed": 2739,
+  "jobs": 10,
+  "machines": 10,
+  "route": "For each job, random.sample(range(10), 10)",
+  "duration": "For each operation after route generation, randint(1, 49)",
+  "family": "global operation index modulo 3",
+  "setup": "For unequal families, 5 + from + to; otherwise zero",
+  "release": 0,
+  "due": 200,
+  "note": "Entirely synthetic input; all operations are mandatory in public comparisons"
+}

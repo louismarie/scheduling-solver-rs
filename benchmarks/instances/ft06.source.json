@@ -1,0 +1,9 @@
+{
+  "name": "ft06",
+  "url": "https://raw.githubusercontent.com/or-tools/data/7f6805739fcf99737ada0e026e15be6e5a965b0f/jobshop/ft06",
+  "revision": "7f6805739fcf99737ada0e026e15be6e5a965b0f",
+  "sha256": "923b14dca2c4e71c39f86762c97a2e4a6ab17689a2e52fc73b8c0129a355aeca",
+  "license": "Apache-2.0",
+  "published_optimum": 55,
+  "note": "Literature optimum is metadata, not a proof emitted by this solver."
+}

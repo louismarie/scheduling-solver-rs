@@ -1,0 +1,9 @@
+{
+  "name": "la40",
+  "url": "https://raw.githubusercontent.com/or-tools/data/7f6805739fcf99737ada0e026e15be6e5a965b0f/jobshop/la40",
+  "revision": "7f6805739fcf99737ada0e026e15be6e5a965b0f",
+  "sha256": "18651e8a7fec7fd0d6bfa606fe9dfbbe23dd5fef01745978e633156c96003cfa",
+  "license": "Apache-2.0",
+  "published_optimum": 1222,
+  "note": "Literature optimum is metadata, not a proof emitted by this solver."
+}
