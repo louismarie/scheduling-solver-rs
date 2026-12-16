@@ -1,0 +1,8 @@
+{
+  "machines": [{"id": "m0"}, {"id": "m1"}],
+  "inventories": [{"id": "material", "initial": 0, "supplies": [{"at": 3, "quantity": 2}]}],
+  "operations": [
+    {"id": "consume", "alternatives": [{"machine": 0, "duration": 2}], "inputs": [{"inventory": 0, "quantity": 3}]},
+    {"id": "produce", "alternatives": [{"machine": 1, "duration": 4}], "outputs": [{"inventory": 0, "quantity": 1}]}
+  ]
+}

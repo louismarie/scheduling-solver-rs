@@ -5,6 +5,7 @@
 
 pub mod decode;
 pub mod generate;
+mod inventory;
 pub mod model;
 mod resource;
 pub mod search;

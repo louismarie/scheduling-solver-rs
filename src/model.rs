@@ -9,6 +9,33 @@ pub struct Problem {
     pub operations: Vec<Operation>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resources: Vec<Resource>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inventories: Vec<Inventory>,
+}
+
+/// Stock credits and debits at the same timestamp are aggregated. There is no
+/// stock ceiling. Inputs are consumed at processing start and outputs at end.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Inventory {
+    pub id: String,
+    pub initial: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub supplies: Vec<Supply>,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Supply {
+    pub at: Time,
+    pub quantity: u64,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct InventoryUse {
+    pub inventory: usize,
+    pub quantity: u64,
 }
 
 /// A renewable pool shared by all machines. Capacity is consumed only while
@@ -73,6 +100,10 @@ pub struct Operation {
     pub family: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub resources: Vec<ResourceUse>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inputs: Vec<InventoryUse>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub outputs: Vec<InventoryUse>,
 }
 
 fn default_weight() -> u64 {
