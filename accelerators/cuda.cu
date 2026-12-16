@@ -65,12 +65,12 @@ int main(int argc, char** argv) {
         checked(cudaEventCreate(&stop));
         unsigned int count;
         while (true) {
-            std::cin.read(reinterpret_cast<char*>(&count), sizeof(count));
-            if (!std::cin) {
-                if (std::cin.gcount() != 0) {
-                    throw std::runtime_error("Truncated batch header");
-                }
+            size_t received = std::fread(&count, 1, sizeof(count), stdin);
+            if (received == 0 && std::feof(stdin)) {
                 break;
+            }
+            if (received != sizeof(count)) {
+                throw std::runtime_error("Truncated batch header");
             }
             if (count == 0) {
                 break;
@@ -79,7 +79,8 @@ int main(int argc, char** argv) {
                 throw std::runtime_error("Batch exceeds 1000000 candidates");
             }
             std::vector<unsigned int> genes(static_cast<size_t>(count) * n * 2);
-            if (!std::cin.read(reinterpret_cast<char*>(genes.data()), genes.size() * sizeof(unsigned int))) {
+            size_t input_bytes = genes.size() * sizeof(unsigned int);
+            if (std::fread(genes.data(), 1, input_bytes, stdin) != input_bytes) {
                 throw std::runtime_error("Truncated genome payload");
             }
             auto wall_start = Clock::now();
@@ -110,9 +111,10 @@ int main(int argc, char** argv) {
             uint64_t header[] = {elapsed(wall_start, Clock::now()),
                                  static_cast<uint64_t>(kernel_ms * 1000000.0),
                                  elapsed(transfer_start, transfer_end) + elapsed(return_start, return_end), count};
-            std::cout.write(reinterpret_cast<char*>(header), sizeof(header));
-            std::cout.write(reinterpret_cast<char*>(scores.data()), score_bytes);
-            std::cout.flush();
+            if (std::fwrite(header, 1, sizeof(header), stdout) != sizeof(header) ||
+                std::fwrite(scores.data(), 1, score_bytes, stdout) != score_bytes || std::fflush(stdout) != 0) {
+                throw std::runtime_error("Cannot write batch result");
+            }
         }
         checked(cudaEventDestroy(start));
         checked(cudaEventDestroy(stop));

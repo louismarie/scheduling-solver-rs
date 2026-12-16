@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -45,12 +46,12 @@ int main(int argc, char** argv) {
         std::cerr << "Native CPU threads: " << threads << std::endl;
         unsigned int count;
         while (true) {
-            std::cin.read(reinterpret_cast<char*>(&count), sizeof(count));
-            if (!std::cin) {
-                if (std::cin.gcount() != 0) {
-                    throw std::runtime_error("Truncated batch header");
-                }
+            size_t received = std::fread(&count, 1, sizeof(count), stdin);
+            if (received == 0 && std::feof(stdin)) {
                 break;
+            }
+            if (received != sizeof(count)) {
+                throw std::runtime_error("Truncated batch header");
             }
             if (count == 0) {
                 break;
@@ -59,7 +60,8 @@ int main(int argc, char** argv) {
                 throw std::runtime_error("Batch exceeds 1000000 candidates");
             }
             std::vector<unsigned int> genes(static_cast<size_t>(count) * n * 2);
-            if (!std::cin.read(reinterpret_cast<char*>(genes.data()), genes.size() * sizeof(unsigned int))) {
+            size_t gene_bytes = genes.size() * sizeof(unsigned int);
+            if (std::fread(genes.data(), 1, gene_bytes, stdin) != gene_bytes) {
                 throw std::runtime_error("Truncated genome payload");
             }
             auto start = std::chrono::steady_clock::now();
@@ -81,9 +83,11 @@ int main(int argc, char** argv) {
             uint64_t wall = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - start).count();
             uint64_t header[] = {wall, 0, 0, count};
-            std::cout.write(reinterpret_cast<char*>(header), sizeof(header));
-            std::cout.write(reinterpret_cast<char*>(scores.data()), scores.size() * sizeof(unsigned long long));
-            std::cout.flush();
+            size_t score_bytes = scores.size() * sizeof(unsigned long long);
+            if (std::fwrite(header, 1, sizeof(header), stdout) != sizeof(header) ||
+                std::fwrite(scores.data(), 1, score_bytes, stdout) != score_bytes || std::fflush(stdout) != 0) {
+                throw std::runtime_error("Cannot write batch result");
+            }
         }
         return 0;
     } catch (const std::exception& error) {

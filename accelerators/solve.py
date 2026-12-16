@@ -386,7 +386,8 @@ class Evaluator:
             scores = [(s["makespan"], s["weighted_tardiness"]) for s in schedules]
             wall = time.perf_counter_ns() - start
             return scores, {"native_ns": wall, "kernel_ns": 0, "transfer_ns": 0,
-                            "roundtrip_ns": wall}
+                            "roundtrip_ns": wall, "pack_ns": 0, "pipe_write_ns": 0, "pipe_read_ns": 0}
+        packing_start = time.perf_counter_ns()
         parts = []
         for genome in genomes:
             words = genome if isinstance(genome, array.array) and genome.typecode == "I" else array.array("I", genome)
@@ -395,17 +396,21 @@ class Evaluator:
                 words.byteswap()
             parts.append(words.tobytes())
         payload = b"".join(parts)
+        write_start = time.perf_counter_ns()
         self.process.stdin.write(struct.pack("<I", len(genomes)))
         self.process.stdin.write(payload)
         self.process.stdin.flush()
+        read_start = time.perf_counter_ns()
         header = read_exact(self.process.stdout, 32)
         native, kernel, transfer, count = struct.unpack("<QQQQ", header)
         if count != len(genomes):
             raise RuntimeError("GPU returned an invalid result count")
         result = read_exact(self.process.stdout, count * 16)
         scores = list(struct.iter_unpack("<QQ", result))
+        finished = time.perf_counter_ns()
         return scores, {"native_ns": native, "kernel_ns": kernel, "transfer_ns": transfer,
-                        "roundtrip_ns": time.perf_counter_ns() - start}
+                        "roundtrip_ns": finished - start, "pack_ns": write_start - packing_start,
+                        "pipe_write_ns": read_start - write_start, "pipe_read_ns": finished - read_start}
 
     def close(self):
         if self.process is not None:
@@ -453,7 +458,8 @@ def solve(problem, backend="metal", population=4096, generations=20, seed=1,
         # Include deterministic topological ordering and shortest alternatives.
         genomes[0] = array.array("I", list(range(n)) + [min(range(len(op["alternatives"])), key=lambda a: op["alternatives"][a]["duration"])
                                                          for op in problem["operations"]])
-    totals = {"native_ns": 0, "kernel_ns": 0, "transfer_ns": 0, "roundtrip_ns": 0}
+    totals = {"native_ns": 0, "kernel_ns": 0, "transfer_ns": 0, "roundtrip_ns": 0,
+              "pack_ns": 0, "pipe_write_ns": 0, "pipe_read_ns": 0}
     history = []
     evaluated = 0
     best_genome = seed_genome[:] if seed_schedule is not None else None
