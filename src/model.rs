@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use std::fmt;
 
 pub type Time = u64;
 
@@ -28,8 +27,9 @@ pub struct TimeWindow {
     pub end: Time,
 }
 
-/// A missing transition has zero duration. `from: None` denotes an idle machine's
-/// initial family, not a family reset after a calendar break.
+/// A missing transition has zero duration. `from: None` applies before the first
+/// operation and after an operation without a family. A calendar break does not
+/// reset the machine's family.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetupTime {
@@ -141,7 +141,8 @@ pub enum ErrorKind {
     NoSchedule,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, thiserror::Error)]
+#[error("{message}")]
 pub struct SolverError {
     pub kind: ErrorKind,
     pub message: String,
@@ -162,14 +163,6 @@ impl SolverError {
         )
     }
 }
-
-impl fmt::Display for SolverError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{}", self.message)
-    }
-}
-
-impl std::error::Error for SolverError {}
 
 pub(crate) fn checked_add(left: u64, right: u64) -> Result<u64, SolverError> {
     left.checked_add(right).ok_or_else(SolverError::overflow)
