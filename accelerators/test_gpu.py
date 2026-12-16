@@ -2,6 +2,7 @@
 """Parity, boundary, rejection and search tests for the actual native backend."""
 
 import argparse
+import copy
 import json
 from pathlib import Path
 import random
@@ -12,7 +13,7 @@ import tempfile
 import time
 import unittest
 
-from solve import HERE, Evaluator, MAX_OPERATIONS, U32_MAX, build, check_schedule, decode, packed_problem, random_genome, solve, validate_problem
+from solve import HERE, Evaluator, MAX_OPERATIONS, U32_MAX, build, check_schedule, decode, load_json, packed_problem, random_genome, schedule_to_genome, solve, validate_problem
 
 BACKEND = "metal"
 
@@ -175,6 +176,83 @@ class BackendTests(unittest.TestCase):
         result = solve(problem_for(7, 9, 3), BACKEND, 128, 100000, 1, seconds=0.001)
         self.assertLess(result["metrics"]["generations"], 100000)
         self.assertGreaterEqual(result["metrics"]["generations"], 1)
+
+    def test_seed_projection_never_delays_an_operation(self):
+        rng = random.Random(73)
+        for seed in range(10):
+            problem = problem_for(seed, 19, 4)
+            original = decode(problem, random_genome(rng, 19))
+            # A feasible seed can contain idle time that append compaction removes.
+            for entry in original["operations"]:
+                for field in ("setup_start", "start", "end"):
+                    entry[field] += 17
+            original["makespan"] += 17
+            original["weighted_tardiness"] = sum(
+                max(0, entry["end"] - problem["operations"][entry["operation"]]["due"])
+                * problem["operations"][entry["operation"]].get("weight", 1)
+                for entry in original["operations"]
+                if problem["operations"][entry["operation"]].get("due") is not None)
+            rng.shuffle(original["operations"])
+            _, genome, compacted = schedule_to_genome(problem, {"schedule": original, "objective": "makespan"})
+            self.assertLessEqual(compacted["makespan"], original["makespan"])
+            self.assertLessEqual(compacted["weighted_tardiness"], original["weighted_tardiness"])
+            with Evaluator(problem, BACKEND) as evaluator:
+                scores, _ = evaluator.evaluate([genome])
+            self.assertEqual(scores[0], (compacted["makespan"], compacted["weighted_tardiness"]))
+
+    def test_seed_preservation_determinism_and_native_parity(self):
+        problem = problem_for(812, 35, 5)
+        initial = decode(problem, random_genome(random.Random(91), 35))
+        for objective in ("makespan", "tardiness"):
+            expected = solve(problem, "cpu-native", 193, 5, 71, objective, initial_schedule=initial)
+            actual = solve(problem, BACKEND, 193, 5, 71, objective, initial_schedule={"schedule": initial})
+            repeated = solve(problem, BACKEND, 193, 5, 71, objective, initial_schedule=initial)
+            self.assertEqual(actual["schedule"], expected["schedule"])
+            self.assertEqual(actual["genome"], expected["genome"])
+            self.assertEqual(actual["schedule"], repeated["schedule"])
+            score = lambda row: ((row["makespan"], row["weighted_tardiness"]) if objective == "makespan"
+                                 else (row["weighted_tardiness"], row["makespan"]))
+            self.assertLessEqual(score(actual["schedule"]), score(initial))
+            self.assertTrue(all(score(row) <= score(initial) for row in actual["history"]))
+
+    def test_rejects_unknown_constraint_fields(self):
+        original = problem_for(7, 3, 2)
+        for path, field in (([], "constraints"), (["machines", 0], "capacity"),
+                            (["operations", 0], "deadline"), (["operations", 0, "alternatives", 0], "speed")):
+            problem = copy.deepcopy(original)
+            value = problem
+            for part in path:
+                value = value[part]
+            value[field] = 1
+            with self.assertRaisesRegex(ValueError, "unknown fields"):
+                validate_problem(problem)
+        initial = decode(original, random_genome(random.Random(3), 3))
+        for path in ([], ["operations", 0]):
+            schedule = copy.deepcopy(initial)
+            value = schedule
+            for part in path:
+                value = value[part]
+            value["constraint"] = 1
+            with self.assertRaisesRegex(ValueError, "unknown fields"):
+                schedule_to_genome(original, schedule)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.json"
+            path.write_text('{"machines": [], "operations": [], "operations": []}')
+            with self.assertRaisesRegex(ValueError, "Duplicate JSON field"):
+                load_json(path)
+
+    def test_rejects_invalid_seed(self):
+        problem = problem_for(7, 3, 2)
+        initial = decode(problem, random_genome(random.Random(3), 3))
+        for field, value in (("machine", 99), ("start", -1), ("end", 99), ("setup_start", 99)):
+            schedule = copy.deepcopy(initial)
+            schedule["operations"][0][field] = value
+            with self.assertRaises((ValueError, AssertionError)):
+                schedule_to_genome(problem, schedule)
+        schedule = copy.deepcopy(initial)
+        schedule["operations"].pop()
+        with self.assertRaises(AssertionError):
+            schedule_to_genome(problem, schedule)
 
 
 if __name__ == "__main__":

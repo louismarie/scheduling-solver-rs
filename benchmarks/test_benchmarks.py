@@ -1,4 +1,7 @@
 import unittest
+from pathlib import Path
+from unittest.mock import patch
+import importlib.util
 
 from instances import parse_public, synthetic
 
@@ -31,6 +34,14 @@ class InstanceTests(unittest.TestCase):
 
 @unittest.skipIf(ortools is None, "optional OR-Tools dependency absent")
 class OracleTests(unittest.TestCase):
+    def test_lexicographic_stage_preserves_integer_above_float_precision(self):
+        from oracle import run
+        completion = 2**53 + 1
+        op = {"id": "large", "alternatives": [{"machine": 0, "duration": 1}], "release": completion - 1, "due": 0}
+        result = run({"machines": [{"id": "m"}], "operations": [op]}, seconds=1, workers=1, objective="tardiness")
+        self.assertEqual(result["schedule"]["weighted_tardiness"], completion)
+        self.assertEqual(result["status"], "OPTIMAL")
+
     def test_setup_calendar_and_nonanticipatory_release(self):
         from oracle import run
         machine = {"id": "m", "unavailable": [{"start": 6, "end": 10}], "setup_times": [{"from": None, "to": "a", "duration": 2}, {"from": "a", "to": "b", "duration": 1}]}
@@ -46,6 +57,31 @@ class OracleTests(unittest.TestCase):
         op = {"id": "a", "alternatives": [{"machine": 0, "duration": 1}, {"machine": 1, "duration": 3}], "family": "a"}
         result = run({"machines": machines, "operations": [op]}, seconds=1, workers=1)
         self.assertEqual(result["schedule"]["makespan"], 3)
+
+
+@unittest.skipUnless((Path(__file__).resolve().parents[1] / "target/release/scheduling-solver").exists(), "release binary absent")
+class HybridTests(unittest.TestCase):
+    def run_hybrid(self, exact):
+        root = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location("hybrid", root / "scripts/hybrid.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with patch("oracle.run", side_effect=exact):
+            return module.hybrid(root / "benchmarks/instances/ft06.json", root / "target/release/scheduling-solver", heuristic_seconds=.01, exact_seconds=.01, workers=1)
+
+    def test_exact_failure_preserves_complete_incumbent(self):
+        result = self.run_hybrid(ImportError("optional solver unavailable"))
+        self.assertTrue(result["valid"])
+        self.assertEqual(len(result["schedule"]["operations"]), 36)
+        self.assertEqual(result["cp_sat"]["status"], "ERROR")
+
+    def test_invalid_exact_schedule_preserves_complete_incumbent(self):
+        def invalid(*args):
+            return {"schedule": {"operations": [], "makespan": 0, "weighted_tardiness": 0}, "lex_optimal": True}
+        result = self.run_hybrid(invalid)
+        self.assertEqual(len(result["schedule"]["operations"]), 36)
+        self.assertEqual(result["selected_stage"], "rust")
+        self.assertEqual(result["cp_sat"]["status"], "ERROR")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import array
+import heapq
 import json
 import math
 from pathlib import Path
@@ -33,15 +34,54 @@ def integer(value, name, maximum=U32_MAX):
     return value
 
 
+def fields(value, allowed, required, name):
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be an object")
+    unknown = set(value) - set(allowed)
+    missing = set(required) - set(value)
+    if unknown or missing:
+        raise ValueError(f"{name} has unknown fields {sorted(unknown)} or missing fields {sorted(missing)}")
+
+
+def list_field(value, name):
+    if not isinstance(value, list):
+        raise ValueError(f"{name} must be an array")
+    return value
+
+
+def load_json(path):
+    def unique_fields(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError(f"Duplicate JSON field {key!r}")
+            value[key] = item
+        return value
+    return json.loads(path.read_text(), object_pairs_hook=unique_fields)
+
+
 def validate_problem(problem):
-    machines = problem["machines"]
-    operations = problem["operations"]
+    fields(problem, ("machines", "operations"), ("machines", "operations"), "Problem")
+    machines = list_field(problem["machines"], "machines")
+    operations = list_field(problem["operations"], "operations")
     n = len(operations)
     if n > MAX_OPERATIONS or len(machines) > MAX_MACHINES:
         raise ValueError(f"GPU decoder supports at most {MAX_OPERATIONS} operations and {MAX_MACHINES} machines")
     for machine in machines:
+        fields(machine, ("id", "unavailable", "setup_times"), ("id",), "Machine")
+        if not isinstance(machine["id"], str) or not machine["id"].strip():
+            raise ValueError("Machine IDs must be nonempty strings")
+        list_field(machine.get("unavailable", []), "unavailable")
+        list_field(machine.get("setup_times", []), "setup_times")
         if machine.get("unavailable") or machine.get("setup_times"):
             raise ValueError("GPU append decoder does not support calendars or setup times")
+    for operation in operations:
+        fields(operation, ("id", "alternatives", "predecessors", "release", "due", "weight", "family"),
+               ("id", "alternatives"), "Operation")
+        if not isinstance(operation["id"], str) or not operation["id"].strip():
+            raise ValueError("Operation IDs must be nonempty strings")
+        if operation.get("family") is not None and not isinstance(operation["family"], str):
+            raise ValueError("Operation family must be a string or null")
     machine_ids = [machine["id"] for machine in machines]
     operation_ids = [operation["id"] for operation in operations]
     if len(set(machine_ids)) != len(machine_ids) or len(set(operation_ids)) != n:
@@ -57,15 +97,18 @@ def validate_problem(problem):
         if operation.get("due") is not None:
             integer(operation["due"], "due")
         total_weight += integer(operation.get("weight", 1), "weight")
-        alternatives = operation["alternatives"]
+        alternatives = list_field(operation["alternatives"], "alternatives")
         if not alternatives:
             raise ValueError(f"Operation {i} has no machine alternative")
         for alternative in alternatives:
+            fields(alternative, ("machine", "duration"), ("machine", "duration"), "Alternative")
             integer(alternative["machine"], "machine", len(machines) - 1)
             if integer(alternative["duration"], "duration") == 0:
                 raise ValueError("Operation durations must be positive")
         total_duration += max(alternative["duration"] for alternative in alternatives)
-        predecessors = operation.get("predecessors", [])
+        predecessors = list_field(operation.get("predecessors", []), "predecessors")
+        for predecessor in predecessors:
+            integer(predecessor, "predecessor", n - 1)
         if len(set(predecessors)) != len(predecessors):
             raise ValueError(f"Operation {i} has duplicate predecessors")
         for predecessor in predecessors:
@@ -124,34 +167,55 @@ def decode(problem, genome):
     n = len(operations)
     if len(genome) != n * 2:
         raise ValueError("Genome length must be twice the operation count")
-    done = {}
+    ends = [0] * n
+    indegrees = [len(op.get("predecessors", [])) for op in operations]
+    successors = [[] for _ in operations]
+    earliest = [op.get("release", 0) for op in operations]
+    for op, operation in enumerate(operations):
+        for predecessor in operation.get("predecessors", []):
+            successors[predecessor].append(op)
+    ready = [(genome[i], i) for i in range(n) if indegrees[i] == 0]
+    heapq.heapify(ready)
     machine_ends = [0] * len(problem["machines"])
     entries = []
     tardiness = 0
     for _ in operations:
-        ready = [i for i, op in enumerate(operations)
-                 if i not in done and all(pred in done for pred in op.get("predecessors", []))]
-        selected = min(ready, key=lambda i: (genome[i], i))
+        _, selected = heapq.heappop(ready)
         op = operations[selected]
         alternative = op["alternatives"][genome[n + selected] % len(op["alternatives"])]
         machine = alternative["machine"]
-        start = max([op.get("release", 0), machine_ends[machine]]
-                    + [done[pred] for pred in op.get("predecessors", [])])
+        start = max(earliest[selected], machine_ends[machine])
         end = start + alternative["duration"]
         entries.append({"operation": selected, "machine": machine,
                         "setup_start": start, "start": start, "end": end})
-        done[selected] = end
+        ends[selected] = end
         machine_ends[machine] = end
         if op.get("due") is not None:
             tardiness += max(0, end - op["due"]) * op.get("weight", 1)
-    return {"operations": entries, "makespan": max(done.values(), default=0),
+        for successor in successors[selected]:
+            earliest[successor] = max(earliest[successor], end)
+            indegrees[successor] -= 1
+            if indegrees[successor] == 0:
+                heapq.heappush(ready, (genome[successor], successor))
+    return {"operations": entries, "makespan": max(ends, default=0),
             "weighted_tardiness": tardiness}
 
 
 def check_schedule(problem, schedule):
     """Check constraints independently from dispatch priority and score code."""
+    fields(schedule, ("operations", "makespan", "weighted_tardiness"),
+           ("operations", "makespan", "weighted_tardiness"), "Schedule")
+    integer(schedule["makespan"], "makespan", U64_MAX)
+    integer(schedule["weighted_tardiness"], "weighted_tardiness", U64_MAX)
     operations = problem["operations"]
-    entries = schedule["operations"]
+    entries = list_field(schedule["operations"], "schedule operations")
+    for entry in entries:
+        keys = ("operation", "machine", "setup_start", "start", "end")
+        fields(entry, keys, keys, "ScheduledOperation")
+        integer(entry["operation"], "scheduled operation", len(operations) - 1)
+        integer(entry["machine"], "scheduled machine", len(problem["machines"]) - 1)
+        for key in ("setup_start", "start", "end"):
+            integer(entry[key], key, U64_MAX)
     if len(entries) != len(operations) or {e["operation"] for e in entries} != set(range(len(operations))):
         raise AssertionError("Schedule must contain each operation exactly once")
     by_operation = {e["operation"]: e for e in entries}
@@ -179,6 +243,85 @@ def check_schedule(problem, schedule):
         raise AssertionError("Schedule makespan is incorrect")
     if schedule["weighted_tardiness"] != tardiness:
         raise AssertionError("Schedule weighted tardiness is incorrect")
+
+
+def schedule_to_genome(problem, initial_schedule):
+    """Preserve seed machine order; append compaction cannot delay any operation."""
+    validate_problem(problem)
+    if not isinstance(initial_schedule, dict):
+        raise ValueError("Initial schedule must be an object")
+    schedule = initial_schedule.get("schedule", initial_schedule)
+    check_schedule(problem, schedule)
+    entries = schedule["operations"]
+    n = len(problem["operations"])
+    genome = array.array("I", [0] * (n * 2))
+    ordered = sorted(entries, key=lambda entry: (entry["setup_start"], entry["start"], entry["operation"]))
+    for rank, entry in enumerate(ordered):
+        operation = entry["operation"]
+        genome[operation] = rank
+        alternatives = problem["operations"][operation]["alternatives"]
+        genome[n + operation] = next(i for i, alt in enumerate(alternatives)
+                                     if alt["machine"] == entry["machine"] and alt["duration"] == entry["end"] - entry["start"])
+    compacted = decode(problem, genome)
+    check_schedule(problem, compacted)
+    by_operation = {entry["operation"]: entry for entry in entries}
+    if any(entry["end"] > by_operation[entry["operation"]]["end"] for entry in compacted["operations"]):
+        raise AssertionError("Seed compaction delayed an operation")
+    return schedule, genome, compacted
+
+
+def neighborhood(problem, genome):
+    """Build nearby global and machine-order pairs once per parent candidate."""
+    n = len(problem["operations"])
+    order = sorted(range(n), key=lambda op: (genome[op], op))
+    global_pairs = list(zip(order, order[1:]))
+    machine_orders = [[] for _ in problem["machines"]]
+    for op in order:
+        alternatives = problem["operations"][op]["alternatives"]
+        machine = alternatives[genome[n + op] % len(alternatives)]["machine"]
+        machine_orders[machine].append(op)
+    machine_pairs = [pair for machine in machine_orders for pair in zip(machine, machine[1:])]
+    routing = [op for op, operation in enumerate(problem["operations"]) if len(operation["alternatives"]) > 1]
+    return global_pairs, machine_pairs, routing
+
+
+def mutate_local(problem, genome, context, rng):
+    child = genome[:]
+    n = len(problem["operations"])
+    global_pairs, machine_pairs, routing = context
+    for _ in range(1 if rng.random() < 0.8 else rng.randrange(2, 5)):
+        choice = rng.random()
+        if routing and choice < 0.25:
+            operation = rng.choice(routing)
+            count = len(problem["operations"][operation]["alternatives"])
+            child[n + operation] = (child[n + operation] + rng.randrange(1, count)) % count
+        else:
+            pairs = machine_pairs if machine_pairs and choice < 0.9 else global_pairs
+            if pairs:
+                left, right = rng.choice(pairs)
+                child[left], child[right] = child[right], child[left]
+    return child
+
+
+def population_from_parents(problem, parents, population, rng):
+    n = len(problem["operations"])
+    contexts = [neighborhood(problem, parent) for parent in parents]
+    genomes = [parent[:] for parent in parents[:population]]
+    while len(genomes) < population:
+        mode = rng.random()
+        if mode < 0.1:
+            genomes.append(random_genome(rng, n))
+            continue
+        index = rng.randrange(len(parents))
+        if mode < 0.85:
+            genomes.append(mutate_local(problem, parents[index], contexts[index], rng))
+            continue
+        child = parents[index][:]
+        for _ in range(max(1, n // 12)):
+            if n:
+                child[rng.randrange(n * 2)] = rng.getrandbits(32)
+        genomes.append(child)
+    return genomes
 
 
 def build(backend):
@@ -288,7 +431,7 @@ def random_genome(rng, n):
 
 
 def solve(problem, backend="metal", population=4096, generations=20, seed=1,
-          objective="makespan", seconds=None):
+          objective="makespan", seconds=None, initial_schedule=None):
     if population < 1 or population > 1_000_000 or generations < 1:
         raise ValueError("Population must be in [1, 1000000]; generations must be positive")
     if seconds is not None and (not math.isfinite(seconds) or seconds <= 0):
@@ -300,15 +443,22 @@ def solve(problem, backend="metal", population=4096, generations=20, seed=1,
     n = len(problem["operations"])
     key = (lambda score: score) if objective == "makespan" else (lambda score: (score[1], score[0]))
     start = time.perf_counter_ns()
-    genomes = [random_genome(rng, n) for _ in range(population)]
-    # Include deterministic topological ordering and shortest alternatives.
-    genomes[0] = array.array("I", list(range(n)) + [min(range(len(op["alternatives"])), key=lambda a: op["alternatives"][a]["duration"])
-                                                     for op in problem["operations"]])
+    seed_schedule = None
+    seed_compacted = None
+    if initial_schedule is not None:
+        seed_schedule, seed_genome, seed_compacted = schedule_to_genome(problem, initial_schedule)
+        genomes = population_from_parents(problem, [seed_genome], population, rng)
+    else:
+        genomes = [random_genome(rng, n) for _ in range(population)]
+        # Include deterministic topological ordering and shortest alternatives.
+        genomes[0] = array.array("I", list(range(n)) + [min(range(len(op["alternatives"])), key=lambda a: op["alternatives"][a]["duration"])
+                                                         for op in problem["operations"]])
     totals = {"native_ns": 0, "kernel_ns": 0, "transfer_ns": 0, "roundtrip_ns": 0}
     history = []
     evaluated = 0
-    best_genome = None
-    best_score = (U64_MAX, U64_MAX)
+    best_genome = seed_genome[:] if seed_schedule is not None else None
+    best_score = ((seed_compacted["makespan"], seed_compacted["weighted_tardiness"])
+                  if seed_compacted is not None else (U64_MAX, U64_MAX))
     with Evaluator(problem, backend) as evaluator:
         for generation in range(generations):
             scores, timing = evaluator.evaluate(genomes)
@@ -326,21 +476,14 @@ def solve(problem, backend="metal", population=4096, generations=20, seed=1,
             if generation + 1 == generations or (seconds is not None and (time.perf_counter_ns() - start) / 1e9 >= seconds):
                 break
             elite_count = min(population, max(1, population // 16))
-            elites = [genomes[index] for index in ranking[:elite_count]]
-            genomes = [genome[:] for genome in elites]
-            while len(genomes) < population:
-                if rng.random() < 0.1:
-                    genomes.append(random_genome(rng, n))
-                    continue
-                child = rng.choice(elites)[:]
-                for _ in range(max(1, n // 12)):
-                    if n:
-                        child[rng.randrange(n * 2)] = rng.getrandbits(32)
-                genomes.append(child)
+            elites = [best_genome] + [genomes[index] for index in ranking[:max(0, elite_count - 1)]]
+            genomes = population_from_parents(problem, elites, population, rng)
     schedule = decode(problem, best_genome)
     if (schedule["makespan"], schedule["weighted_tardiness"]) != best_score:
         raise AssertionError("GPU result differs from the CPU reconstruction")
     check_schedule(problem, schedule)
+    if seed_schedule is not None and key((schedule["makespan"], schedule["weighted_tardiness"])) > key((seed_schedule["makespan"], seed_schedule["weighted_tardiness"])):
+        schedule = seed_schedule
     elapsed = time.perf_counter_ns() - start
     return {"schedule": schedule, "genome": {"priorities": list(best_genome[:n]), "machine_choices": list(best_genome[n:])},
             "metrics": {"backend": backend, "decoder": "append", "objective": objective,
@@ -348,7 +491,14 @@ def solve(problem, backend="metal", population=4096, generations=20, seed=1,
                         "evaluated_candidates": evaluated, "end_to_end_ns": elapsed,
                         "candidates_per_second_end_to_end": evaluated * 1e9 / elapsed,
                         "candidates_per_second_kernel": evaluated * 1e9 / totals["kernel_ns"] if totals["kernel_ns"] else None,
-                        "timing": totals}, "history": history}
+                        "timing": totals, "initial_schedule": {
+                            "makespan": seed_schedule["makespan"],
+                            "weighted_tardiness": seed_schedule["weighted_tardiness"],
+                            "compacted_makespan": seed_compacted["makespan"],
+                            "compacted_weighted_tardiness": seed_compacted["weighted_tardiness"]
+                        } if seed_schedule is not None else None,
+                        "neighborhood": {"local_fraction": 0.75, "random_fraction": 0.1, "broad_fraction": 0.15}},
+            "history": history}
 
 
 def main():
@@ -361,10 +511,12 @@ def main():
     parser.add_argument("--seconds", type=float)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--objective", choices=("makespan", "tardiness"), default="makespan")
+    parser.add_argument("--initial-schedule", type=Path)
     args = parser.parse_args()
     generations = args.generations if args.generations is not None else (2_147_483_647 if args.seconds is not None else 20)
-    result = solve(json.loads(args.problem.read_text()), args.backend, args.population,
-                   generations, args.seed, args.objective, args.seconds)
+    result = solve(load_json(args.problem), args.backend, args.population,
+                   generations, args.seed, args.objective, args.seconds,
+                   load_json(args.initial_schedule) if args.initial_schedule else None)
     output = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(output)

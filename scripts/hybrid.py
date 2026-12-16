@@ -39,12 +39,20 @@ def hybrid(problem_path, binary, heuristic_seconds=0.25, exact_seconds=5, worker
         incumbent = json.loads(incumbent_path.read_text())
         checked([str(binary), "check", str(problem_path), str(incumbent_path)])
         first_complete = time.perf_counter() - started
-        exact = exact_solve(problem, exact_seconds, workers, seed, objective, incumbent)
-        candidate = exact.get("schedule")
-        if candidate is not None:
-            candidate_path = Path(temporary) / "exact.json"
-            candidate_path.write_text(json.dumps(exact))
-            checked([str(binary), "check", str(problem_path), str(candidate_path)])
+        candidate = None
+        if incumbent["status"] == "OPTIMAL":
+            exact = {"status": "SKIPPED", "reason": "incumbent_optimal"}
+        else:
+            try:
+                exact = exact_solve(problem, exact_seconds, workers, seed, objective, incumbent)
+                candidate = exact.get("schedule")
+                if candidate is not None:
+                    candidate_path = Path(temporary) / "exact.json"
+                    candidate_path.write_text(json.dumps(exact))
+                    checked([str(binary), "check", str(problem_path), str(candidate_path)])
+            except Exception as error:
+                exact = {"status": "ERROR", "error": f"{type(error).__name__}: {error}"}
+                candidate = None
         use_exact = candidate is not None and score(candidate, objective) <= score(incumbent["schedule"], objective)
         schedule = candidate if use_exact else incumbent["schedule"]
         optimal = bool(use_exact and exact["lex_optimal"]) or incumbent["status"] == "OPTIMAL"

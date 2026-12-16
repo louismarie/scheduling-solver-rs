@@ -12,6 +12,7 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
     from ortools.sat.python import cp_model
 
     started = time.perf_counter()
+    validate_fields(problem)
     if not math.isfinite(seconds) or seconds <= 0 or workers < 1:
         raise ValueError("positive finite seconds and worker count required")
     machines, operations = problem["machines"], problem["operations"]
@@ -113,7 +114,7 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
     if objective == "tardiness" and primary_optimal:
         remaining = seconds - (time.perf_counter() - built)
         if remaining > 0.001:
-            model.add(tardiness == int(round(solver.objective_value)))
+            model.add(tardiness == (solver.value(tardiness) if late_terms else 0))
             model.minimize(makespan)
             refinement = cp_model.CpSolver()
             refinement.parameters.max_time_in_seconds = remaining
@@ -144,6 +145,24 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
         "variables": len(model.proto.variables),
         "constraints": len(model.proto.constraints), "history": history, "schedule": schedule,
     }
+
+
+def validate_fields(problem):
+    """Unknown constraint fields must not silently disappear in a comparison."""
+    def fields(value, allowed, required):
+        if not isinstance(value, dict) or set(value) - set(allowed) or set(required) - set(value):
+            raise ValueError("unsupported or missing scheduling model fields")
+    fields(problem, ["machines", "operations"], ["machines", "operations"])
+    for machine in problem["machines"]:
+        fields(machine, ["id", "unavailable", "setup_times"], ["id"])
+        for window in machine.get("unavailable", []):
+            fields(window, ["start", "end"], ["start", "end"])
+        for setup in machine.get("setup_times", []):
+            fields(setup, ["from", "to", "duration"], ["to", "duration"])
+    for operation in problem["operations"]:
+        fields(operation, ["id", "alternatives", "predecessors", "release", "due", "weight", "family"], ["id", "alternatives"])
+        for alternative in operation["alternatives"]:
+            fields(alternative, ["machine", "duration"], ["machine", "duration"])
 
 
 def add_setup_circuits(model, machines, operations, machine_choices, starts, ends, setup_starts):
