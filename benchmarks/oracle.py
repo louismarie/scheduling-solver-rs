@@ -107,6 +107,8 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
             history.append({"seconds": time.perf_counter() - built, "objective": self.objective_value})
 
     status = solver.solve(model, Progress())
+    if status == cp_model.MODEL_INVALID:
+        raise ValueError(f"CP-SAT model invalid: {solver.solution_info()}")
     primary_bound = solver.best_objective_bound
     primary_optimal = status == cp_model.OPTIMAL
     lex_optimal = primary_optimal and objective == "makespan"
