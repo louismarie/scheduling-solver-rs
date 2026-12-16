@@ -1,0 +1,9 @@
+{
+  "machines": [{"id": "m0"}, {"id": "m1"}],
+  "operations": [
+    {"id": "a0", "alternatives": [{"machine": 0, "duration": 3}, {"machine": 1, "duration": 4}]},
+    {"id": "a1", "predecessors": [0], "alternatives": [{"machine": 1, "duration": 2}]},
+    {"id": "b0", "alternatives": [{"machine": 1, "duration": 2}]},
+    {"id": "b1", "predecessors": [2], "alternatives": [{"machine": 0, "duration": 1}]}
+  ]
+}

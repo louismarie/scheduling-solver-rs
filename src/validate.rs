@@ -1,0 +1,335 @@
+use crate::model::{
+    ErrorKind, LowerBounds, Problem, Schedule, SolverError, TimeWindow, checked_add, setup_duration,
+};
+use std::collections::{BTreeSet, HashSet, VecDeque};
+
+pub(crate) struct PreparedProblem<'a> {
+    pub problem: &'a Problem,
+    pub successors: Vec<Vec<usize>>,
+    pub topological: Vec<usize>,
+    pub min_durations: Vec<u64>,
+    pub remaining: Vec<u64>,
+    pub calendars: Vec<Vec<TimeWindow>>,
+    pub bounds: LowerBounds,
+}
+
+pub fn validate_problem(problem: &Problem) -> Result<(), SolverError> {
+    prepare(problem).map(|_| ())
+}
+
+pub fn lower_bounds(problem: &Problem) -> Result<LowerBounds, SolverError> {
+    Ok(prepare(problem)?.bounds)
+}
+
+pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverError> {
+    let invalid = |message| SolverError::new(ErrorKind::InvalidProblem, message);
+    let mut machine_ids = HashSet::new();
+    let mut calendars = Vec::with_capacity(problem.machines.len());
+    for (index, machine) in problem.machines.iter().enumerate() {
+        if machine.id.trim().is_empty() || !machine_ids.insert(&machine.id) {
+            return Err(invalid(format!(
+                "machine {index} has an empty or duplicate id"
+            )));
+        }
+        let mut calendar = machine.unavailable.clone();
+        calendar.sort_unstable_by_key(|window| (window.start, window.end));
+        for (window_index, window) in calendar.iter().enumerate() {
+            if window.start >= window.end {
+                return Err(invalid(format!(
+                    "machine {index} has an empty calendar window"
+                )));
+            }
+            if window_index > 0 && calendar[window_index - 1].end > window.start {
+                return Err(invalid(format!(
+                    "machine {index} has overlapping calendar windows"
+                )));
+            }
+        }
+        let mut transitions = HashSet::new();
+        for setup in &machine.setup_times {
+            if setup.to.is_empty()
+                || setup.from.as_ref().is_some_and(String::is_empty)
+                || !transitions.insert((&setup.from, &setup.to))
+            {
+                return Err(invalid(format!(
+                    "machine {index} has an empty or duplicate setup transition"
+                )));
+            }
+        }
+        calendars.push(calendar);
+    }
+    let count = problem.operations.len();
+    let mut ids = HashSet::new();
+    let mut indegrees = vec![0; count];
+    let mut successors = vec![Vec::new(); count];
+    let mut min_durations = Vec::with_capacity(count);
+    let mut total_work = 0_u128;
+    let mut mandatory_work = vec![0_u128; problem.machines.len()];
+    for (index, operation) in problem.operations.iter().enumerate() {
+        if operation.id.trim().is_empty() || !ids.insert(&operation.id) {
+            return Err(invalid(format!(
+                "operation {index} has an empty or duplicate id"
+            )));
+        }
+        if operation.family.as_ref().is_some_and(String::is_empty) {
+            return Err(invalid(format!("operation {index} has an empty family")));
+        }
+        if operation.alternatives.is_empty() {
+            return Err(invalid(format!(
+                "operation {index} has no machine alternative"
+            )));
+        }
+        let mut machines = HashSet::new();
+        let mut minimum = u64::MAX;
+        for alternative in &operation.alternatives {
+            if alternative.machine >= problem.machines.len() || alternative.duration == 0 {
+                return Err(invalid(format!(
+                    "operation {index} has an invalid machine or zero duration"
+                )));
+            }
+            if !machines.insert(alternative.machine) {
+                return Err(invalid(format!(
+                    "operation {index} repeats a machine alternative"
+                )));
+            }
+            minimum = minimum.min(alternative.duration);
+        }
+        min_durations.push(minimum);
+        total_work += u128::from(minimum);
+        if operation.alternatives.len() == 1 {
+            mandatory_work[operation.alternatives[0].machine] += u128::from(minimum);
+        }
+        let mut predecessors = HashSet::new();
+        for &predecessor in &operation.predecessors {
+            if predecessor >= count || predecessor == index || !predecessors.insert(predecessor) {
+                return Err(invalid(format!(
+                    "operation {index} has an invalid or duplicate predecessor"
+                )));
+            }
+            successors[predecessor].push(index);
+        }
+        indegrees[index] = operation.predecessors.len();
+    }
+    let mut queue: VecDeque<_> = indegrees
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &degree)| (degree == 0).then_some(index))
+        .collect();
+    let mut topological = Vec::with_capacity(count);
+    while let Some(index) = queue.pop_front() {
+        topological.push(index);
+        for &successor in &successors[index] {
+            indegrees[successor] -= 1;
+            if indegrees[successor] == 0 {
+                queue.push_back(successor);
+            }
+        }
+    }
+    if topological.len() != count {
+        return Err(invalid("precedence graph contains a cycle".to_owned()));
+    }
+    let mut earliest = vec![0; count];
+    let mut remaining = vec![0; count];
+    let mut bound = LowerBounds::default();
+    let mut tardiness = 0_u128;
+    for &index in &topological {
+        let operation = &problem.operations[index];
+        let mut start = operation.release;
+        for &predecessor in &operation.predecessors {
+            start = start.max(earliest[predecessor]);
+        }
+        earliest[index] = checked_add(start, min_durations[index])?;
+        bound.makespan = bound.makespan.max(earliest[index]);
+        if let Some(due) = operation.due {
+            tardiness = tardiness
+                .checked_add(
+                    u128::from(earliest[index].saturating_sub(due)) * u128::from(operation.weight),
+                )
+                .ok_or_else(SolverError::overflow)?;
+        }
+    }
+    bound.weighted_tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
+    for &index in topological.iter().rev() {
+        let after = successors[index]
+            .iter()
+            .map(|&successor| remaining[successor])
+            .max()
+            .unwrap_or(0);
+        remaining[index] = checked_add(min_durations[index], after)?;
+    }
+    for work in mandatory_work {
+        let work = u64::try_from(work).map_err(|_| SolverError::overflow())?;
+        bound.makespan = bound.makespan.max(work);
+    }
+    if !problem.machines.is_empty() {
+        let average = total_work.div_ceil(problem.machines.len() as u128);
+        bound.makespan = bound
+            .makespan
+            .max(u64::try_from(average).map_err(|_| SolverError::overflow())?);
+    }
+    Ok(PreparedProblem {
+        problem,
+        successors,
+        topological,
+        min_durations,
+        remaining,
+        calendars,
+        bounds: bound,
+    })
+}
+
+/// Verify every modeled constraint independently of the search and decoder.
+/// Supplied objective totals must equal the totals recomputed from the entries.
+pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), SolverError> {
+    validate_problem(problem)?;
+    let invalid = |message| SolverError::new(ErrorKind::InvalidSchedule, message);
+    if schedule.operations.len() != problem.operations.len() {
+        return Err(invalid(
+            "schedule operation count differs from the problem".to_owned(),
+        ));
+    }
+    let mut entries = vec![None; problem.operations.len()];
+    let mut machine_entries = vec![Vec::new(); problem.machines.len()];
+    for entry in &schedule.operations {
+        if entry.operation >= entries.len() || entry.machine >= machine_entries.len() {
+            return Err(invalid(
+                "schedule contains an unknown operation or machine".to_owned(),
+            ));
+        }
+        if entries[entry.operation].replace(entry).is_some() {
+            return Err(invalid(format!(
+                "operation {} occurs more than once",
+                entry.operation
+            )));
+        }
+        let operation = &problem.operations[entry.operation];
+        let alternative = operation
+            .alternatives
+            .iter()
+            .find(|alternative| alternative.machine == entry.machine);
+        let Some(alternative) = alternative else {
+            return Err(invalid(format!(
+                "operation {} uses an ineligible machine",
+                entry.operation
+            )));
+        };
+        if entry.setup_start > entry.start
+            || checked_add(entry.start, alternative.duration)? != entry.end
+        {
+            return Err(invalid(format!(
+                "operation {} has invalid timestamps or duration",
+                entry.operation
+            )));
+        }
+        if entry.setup_start < operation.release {
+            return Err(invalid(format!(
+                "operation {} violates its release",
+                entry.operation
+            )));
+        }
+        machine_entries[entry.machine].push(entry);
+    }
+    let mut makespan = 0;
+    let mut tardiness = 0_u128;
+    for (index, entry) in entries.iter().enumerate() {
+        let Some(entry) = entry else {
+            return Err(invalid(format!("operation {index} is missing")));
+        };
+        let operation = &problem.operations[index];
+        for &predecessor in &operation.predecessors {
+            let Some(previous) = entries[predecessor] else {
+                return Err(invalid(format!("predecessor {predecessor} is missing")));
+            };
+            if previous.end > entry.setup_start {
+                return Err(invalid(format!("operation {index} violates precedence")));
+            }
+        }
+        makespan = makespan.max(entry.end);
+        if let Some(due) = operation.due {
+            tardiness = tardiness
+                .checked_add(
+                    u128::from(entry.end.saturating_sub(due)) * u128::from(operation.weight),
+                )
+                .ok_or_else(SolverError::overflow)?;
+        }
+    }
+    for (machine_index, entries) in machine_entries.iter_mut().enumerate() {
+        entries.sort_unstable_by_key(|entry| (entry.setup_start, entry.end, entry.operation));
+        let machine = &problem.machines[machine_index];
+        let mut previous_end = 0;
+        let mut previous_family = None;
+        for entry in entries.iter() {
+            if entry.setup_start < previous_end {
+                return Err(invalid(format!(
+                    "machine {machine_index} has overlapping operations"
+                )));
+            }
+            let operation = &problem.operations[entry.operation];
+            let setup = setup_duration(machine, previous_family, operation.family.as_deref());
+            if checked_add(entry.setup_start, setup)? != entry.start {
+                return Err(invalid(format!(
+                    "operation {} has an incorrect setup duration",
+                    entry.operation
+                )));
+            }
+            if machine
+                .unavailable
+                .iter()
+                .any(|window| entry.setup_start < window.end && entry.end > window.start)
+            {
+                return Err(invalid(format!(
+                    "operation {} overlaps machine unavailability",
+                    entry.operation
+                )));
+            }
+            previous_end = entry.end;
+            previous_family = operation.family.as_deref();
+        }
+    }
+    let tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
+    if makespan != schedule.makespan || tardiness != schedule.weighted_tardiness {
+        return Err(invalid(
+            "schedule objective totals do not match its entries".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn schedule_totals(
+    problem: &Problem,
+    schedule: &mut Schedule,
+) -> Result<(), SolverError> {
+    let mut tardiness = 0_u128;
+    schedule.makespan = 0;
+    for entry in &schedule.operations {
+        schedule.makespan = schedule.makespan.max(entry.end);
+        let operation = &problem.operations[entry.operation];
+        if let Some(due) = operation.due {
+            tardiness = tardiness
+                .checked_add(
+                    u128::from(entry.end.saturating_sub(due)) * u128::from(operation.weight),
+                )
+                .ok_or_else(SolverError::overflow)?;
+        }
+    }
+    schedule.weighted_tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
+    Ok(())
+}
+
+pub(crate) fn ready_set(
+    prepared: &PreparedProblem<'_>,
+    priorities: &[u64],
+) -> BTreeSet<(u64, usize)> {
+    prepared
+        .problem
+        .operations
+        .iter()
+        .enumerate()
+        .filter_map(|(index, operation)| {
+            operation
+                .predecessors
+                .is_empty()
+                .then_some((priorities[index], index))
+        })
+        .collect()
+}
