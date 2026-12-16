@@ -1,0 +1,6 @@
+/target/
+/.worktrees/
+/benchmark-results/
+/.venv/
+__pycache__/
+.DS_Store
