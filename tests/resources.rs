@@ -274,7 +274,10 @@ fn maximum_capacity_and_times_do_not_wrap() {
     invalid.operations[1].start = 0;
     invalid.operations[1].end = 1;
     invalid.makespan = 1;
-    assert!(validate_schedule(&problem, &invalid).is_err());
+    assert_eq!(
+        validate_schedule(&problem, &invalid).unwrap_err().kind,
+        ErrorKind::InvalidSchedule
+    );
     let maximum = crate::problem(u64::MAX, vec![operation(0, 0, u64::MAX, u64::MAX)]);
     let schedule = decode(&maximum, &genome(1)).unwrap();
     assert_eq!(schedule.makespan, u64::MAX);

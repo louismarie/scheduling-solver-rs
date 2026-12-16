@@ -333,17 +333,18 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
         // Ends precede starts at the same timestamp for half-open intervals.
         events.sort_unstable_by_key(|&(time, starts, _)| (time, starts));
         let mut load = 0_u64;
+        let capacity = problem.resources[resource_index].capacity;
         for &(_, starts, amount) in events.iter() {
             load = if starts {
-                load.checked_add(amount).ok_or_else(SolverError::overflow)?
+                if amount > capacity - load {
+                    return Err(invalid(format!(
+                        "resource {resource_index} exceeds its capacity"
+                    )));
+                }
+                load + amount
             } else {
                 load.checked_sub(amount).ok_or_else(SolverError::overflow)?
             };
-            if load > problem.resources[resource_index].capacity {
-                return Err(invalid(format!(
-                    "resource {resource_index} exceeds its capacity"
-                )));
-            }
         }
     }
     let tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
