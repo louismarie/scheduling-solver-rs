@@ -28,8 +28,11 @@ then run:
 python benchmarks/oracle.py benchmarks/instances/ft06.json --seconds 5 --workers 4 --output /tmp/oracle.json
 ```
 
-It supports precedence DAGs, alternatives, releases and machine unavailability.
-It rejects sequence-dependent setup costs. The default objective is makespan.
+It supports precedence DAGs, alternatives, releases, machine unavailability and
+sequence-dependent setups. Setups use one depot-rooted circuit per machine and
+occupy the machine contiguously with processing. Setup is non-anticipatory: it
+starts after the operation release and predecessor completion. The default
+objective is makespan.
 For `--objective tardiness`, it first minimizes weighted tardiness and only
 optimizes makespan after proving the primary optimum. A timed-out primary stage
 does not claim lexicographic optimality.
