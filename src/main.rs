@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand, ValueEnum};
 use scheduling_solver::{
     GenerateOptions, Genome, Objective, Problem, Schedule, SolveOptions, generate, solve,
-    validate_schedule,
+    validate_problem, validate_schedule,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -20,6 +20,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Validate a problem JSON without running a scheduling search.
+    Validate { problem: PathBuf },
     /// Solve a problem JSON file. Use '-' to read the problem from standard input.
     Solve {
         problem: PathBuf,
@@ -85,6 +87,15 @@ fn main() {
 
 fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
     match cli.command {
+        Command::Validate { problem } => {
+            let problem: Problem = read_json(&problem, None)?;
+            validate_problem(&problem)?;
+            write_json(
+                &serde_json::json!({"valid": true, "operations": problem.operations.len()}),
+                None,
+                false,
+            )?;
+        }
         Command::Solve {
             problem,
             seed,

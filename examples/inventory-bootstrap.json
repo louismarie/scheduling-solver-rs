@@ -1,0 +1,9 @@
+{
+  "machines": [{"id": "m0"}, {"id": "m1"}, {"id": "m2"}],
+  "inventories": [{"id": "a", "initial": 1}, {"id": "b", "initial": 0}],
+  "operations": [
+    {"id": "consume", "alternatives": [{"machine": 0, "duration": 1}], "inputs": [{"inventory": 0, "quantity": 1}]},
+    {"id": "replenish", "alternatives": [{"machine": 1, "duration": 1}], "inputs": [{"inventory": 0, "quantity": 1}], "outputs": [{"inventory": 0, "quantity": 2}, {"inventory": 1, "quantity": 1}]},
+    {"id": "finish", "alternatives": [{"machine": 2, "duration": 1}], "predecessors": [0], "inputs": [{"inventory": 1, "quantity": 1}]}
+  ]
+}

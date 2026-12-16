@@ -28,11 +28,15 @@ then run:
 python benchmarks/oracle.py benchmarks/instances/ft06.json --seconds 5 --workers 4 --output /tmp/oracle.json
 ```
 
-It supports precedence DAGs, alternatives, releases, machine unavailability and
+It supports precedence DAGs, alternatives, releases, static shared resource pools, inventory balances, machine unavailability and
 sequence-dependent setups. Setups use one depot-rooted circuit per machine and
 occupy the machine contiguously with processing. Setup is non-anticipatory: it
 starts after the operation release and predecessor completion. The default
 objective is makespan.
+
+Fixed inventory quantities use independent reservoir constraints with initial
+stock, dated supplies, start consumption and completion production. See the
+[OR-Tools reservoir API](https://or-tools.github.io/docs/python/classortools_1_1sat_1_1python_1_1cp__model_1_1CpModel.html).
 For `--objective tardiness`, it first minimizes weighted tardiness and only
 optimizes makespan after proving the primary optimum. A timed-out primary stage
 does not claim lexicographic optimality.

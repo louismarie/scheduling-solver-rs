@@ -26,21 +26,30 @@ def checked(command):
     return result
 
 
-def hybrid(problem_path, binary, heuristic_seconds=0.25, exact_seconds=5, workers=4, seed=1, objective="makespan"):
+def hybrid(problem_path, binary, heuristic_seconds=0.25, exact_seconds=5, workers=4, seed=1, objective="makespan", heuristic_evaluations=1_000_000_000):
     from oracle import run as exact_solve
     started = time.perf_counter()
     problem = json.loads(problem_path.read_text())
     if not all(math.isfinite(n) and n > 0 for n in (heuristic_seconds, exact_seconds)):
         raise ValueError("budgets must be positive finite seconds")
+    if workers < 1 or heuristic_evaluations < 1:
+        raise ValueError("workers and evaluation budget must be positive")
+    checked([str(binary), "validate", str(problem_path)])
     with tempfile.TemporaryDirectory(prefix="scheduling-hybrid-") as temporary:
         incumbent_path = Path(temporary) / "incumbent.json"
         cli_objective = "makespan" if objective == "makespan" else "weighted-tardiness"
-        checked([str(binary), "solve", str(problem_path), "--time-limit-ms", str(max(1, round(heuristic_seconds*1000))), "--evaluations", "1000000000", "--threads", str(workers), "--seed", str(seed), "--objective", cli_objective, "-o", str(incumbent_path)])
-        incumbent = json.loads(incumbent_path.read_text())
-        checked([str(binary), "check", str(problem_path), str(incumbent_path)])
-        first_complete = time.perf_counter() - started
+        incumbent = None
+        rust_error = None
+        try:
+            checked([str(binary), "solve", str(problem_path), "--time-limit-ms", str(max(1, round(heuristic_seconds*1000))), "--evaluations", str(heuristic_evaluations), "--threads", str(workers), "--seed", str(seed), "--objective", cli_objective, "-o", str(incumbent_path)])
+            incumbent = json.loads(incumbent_path.read_text())
+            checked([str(binary), "check", str(problem_path), str(incumbent_path)])
+        except Exception as error:
+            rust_error = f"{type(error).__name__}: {error}"
+            incumbent = None
+        first_complete = time.perf_counter() - started if incumbent else None
         candidate = None
-        if incumbent["status"] == "OPTIMAL":
+        if incumbent and incumbent["status"] == "OPTIMAL":
             exact = {"status": "SKIPPED", "reason": "incumbent_optimal"}
         else:
             try:
@@ -53,16 +62,19 @@ def hybrid(problem_path, binary, heuristic_seconds=0.25, exact_seconds=5, worker
             except Exception as error:
                 exact = {"status": "ERROR", "error": f"{type(error).__name__}: {error}"}
                 candidate = None
-        use_exact = candidate is not None and score(candidate, objective) <= score(incumbent["schedule"], objective)
-        schedule = candidate if use_exact else incumbent["schedule"]
-        optimal = bool(use_exact and exact["lex_optimal"]) or incumbent["status"] == "OPTIMAL"
+        use_exact = candidate is not None and (incumbent is None or score(candidate, objective) <= score(incumbent["schedule"], objective))
+        schedule = candidate if use_exact else incumbent["schedule"] if incumbent else None
+        optimal = bool(use_exact and exact["lex_optimal"]) or bool(incumbent and incumbent["status"] == "OPTIMAL")
+        if schedule is not None and first_complete is None:
+            first_complete = time.perf_counter() - started
+        status = "OPTIMAL" if optimal else "FEASIBLE" if schedule else "INFEASIBLE" if exact.get("status") == "INFEASIBLE" else "UNKNOWN"
         return {
             "engine": "rust-cp-sat-hybrid", "objective": objective,
-            "status": "OPTIMAL" if optimal else "FEASIBLE", "schedule": schedule,
+            "status": status, "schedule": schedule,
             "first_complete_seconds": first_complete, "elapsed_seconds": time.perf_counter()-started,
-            "selected_stage": "cp-sat" if use_exact else "rust", "valid": True,
+            "selected_stage": "cp-sat" if use_exact else "rust" if incumbent else None, "valid": schedule is not None,
             "budgets": {"heuristic_seconds": heuristic_seconds, "exact_search_seconds": exact_seconds},
-            "rust": {key: value for key, value in incumbent.items() if key not in ("schedule", "genome")},
+            "rust": {key: value for key, value in incumbent.items() if key not in ("schedule", "genome")} if incumbent else {"status": "ERROR", "error": rust_error},
             "cp_sat": {key: value for key, value in exact.items() if key != "schedule"},
         }
 
@@ -72,13 +84,14 @@ def main():
     parser.add_argument("problem", type=Path)
     parser.add_argument("--binary", type=Path, default=ROOT / "target/release/scheduling-solver")
     parser.add_argument("--heuristic-seconds", type=float, default=0.25)
+    parser.add_argument("--heuristic-evaluations", type=int, default=1_000_000_000)
     parser.add_argument("--exact-seconds", type=float, default=5)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--objective", choices=["makespan", "tardiness"], default="makespan")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    result = hybrid(args.problem.resolve(), args.binary.resolve(), args.heuristic_seconds, args.exact_seconds, args.workers, args.seed, args.objective)
+    result = hybrid(args.problem.resolve(), args.binary.resolve(), args.heuristic_seconds, args.exact_seconds, args.workers, args.seed, args.objective, args.heuristic_evaluations)
     output = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(output)

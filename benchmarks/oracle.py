@@ -16,8 +16,11 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
     if not math.isfinite(seconds) or seconds <= 0 or workers < 1:
         raise ValueError("positive finite seconds and worker count required")
     machines, operations = problem["machines"], problem["operations"]
+    resources = problem.get("resources", [])
+    inventories = problem.get("inventories", [])
     has_setups = any(machine.get("setup_times") for machine in machines)
     horizon = max([0, *(op.get("release", 0) for op in operations), *(window["end"] for machine in machines for window in machine.get("unavailable", []))])
+    horizon = max([horizon, *(s["at"] for inventory in inventories for s in inventory.get("supplies", []))])
     horizon += sum(max(alt["duration"] for alt in op["alternatives"]) for op in operations)
     horizon += len(operations) * max([0, *(item["duration"] for machine in machines for item in machine.get("setup_times", []))])
     if horizon >= 2**60:
@@ -26,6 +29,8 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
     starts, ends, selected, setup_starts = [], [], [], []
     intervals = [[] for _ in machines]
     machine_choices = [[] for _ in machines]
+    resource_intervals = [[] for _ in resources]
+    resource_demands = [[] for _ in resources]
     for i, op in enumerate(operations):
         start = model.new_int_var(op.get("release", 0), horizon, f"s{i}")
         setup_start = model.new_int_var(op.get("release", 0), horizon, f"ss{i}") if has_setups else start
@@ -51,6 +56,16 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
         ends.append(end)
         selected.append(choices)
         setup_starts.append(setup_start)
+        if op.get("resources"):
+            duration = model.new_int_var(min(a["duration"] for a in op["alternatives"]), max(a["duration"] for a in op["alternatives"]), f"processing_size{i}")
+            processing = model.new_interval_var(start, duration, end, f"processing{i}")
+            for requirement in op["resources"]:
+                resource = requirement["resource"]
+                amount = requirement["amount"]
+                if not 0 <= resource < len(resources) or not 0 < amount <= resources[resource]["capacity"]:
+                    raise ValueError("invalid shared resource requirement")
+                resource_intervals[resource].append(processing)
+                resource_demands[resource].append(amount)
     for i, op in enumerate(operations):
         for p in op.get("predecessors", []):
             if not 0 <= p < len(operations):
@@ -58,6 +73,11 @@ def run(problem, seconds=5.0, workers=4, seed=1, objective="makespan", initial=N
             model.add(setup_starts[i] >= ends[p])
     if has_setups:
         add_setup_circuits(model, machines, operations, machine_choices, starts, ends, setup_starts)
+    for r, resource in enumerate(resources):
+        if resource["capacity"] <= 0:
+            raise ValueError("resource capacity must be positive")
+        model.add_cumulative(resource_intervals[r], resource_demands[r], resource["capacity"])
+    add_inventories(model, inventories, operations, starts, ends)
     for m, machine in enumerate(machines):
         windows = sorted((w["start"], w["end"]) for w in machine.get("unavailable", []))
         merged = []
@@ -154,7 +174,29 @@ def validate_fields(problem):
     def fields(value, allowed, required):
         if not isinstance(value, dict) or set(value) - set(allowed) or set(required) - set(value):
             raise ValueError("unsupported or missing scheduling model fields")
-    fields(problem, ["machines", "operations"], ["machines", "operations"])
+    def uint(value, positive=False):
+        if isinstance(value, bool) or not isinstance(value, int) or value < int(positive) or value > 2**64 - 1:
+            raise ValueError("inventory values must be unsigned integers in range")
+    fields(problem, ["machines", "operations", "resources", "inventories"], ["machines", "operations"])
+    for inventory in problem.get("inventories", []):
+        fields(inventory, ["id", "initial", "supplies"], ["id", "initial"])
+        if not isinstance(inventory["id"], str) or not inventory["id"].strip():
+            raise ValueError("inventory IDs must be nonempty strings")
+        uint(inventory["initial"])
+        for supply in inventory.get("supplies", []):
+            fields(supply, ["at", "quantity"], ["at", "quantity"])
+            uint(supply["at"])
+            uint(supply["quantity"], positive=True)
+    inventory_ids = [i["id"] for i in problem.get("inventories", [])]
+    if len(set(inventory_ids)) != len(inventory_ids):
+        raise ValueError("inventory IDs must be unique")
+    for resource in problem.get("resources", []):
+        fields(resource, ["id", "capacity"], ["id", "capacity"])
+        if isinstance(resource["capacity"], bool) or not isinstance(resource["capacity"], int) or resource["capacity"] <= 0:
+            raise ValueError("resource capacity must be a positive integer")
+    resource_ids = [r["id"] for r in problem.get("resources", [])]
+    if len(set(resource_ids)) != len(resource_ids):
+        raise ValueError("resource IDs must be unique")
     for machine in problem["machines"]:
         fields(machine, ["id", "unavailable", "setup_times"], ["id"])
         for window in machine.get("unavailable", []):
@@ -162,9 +204,52 @@ def validate_fields(problem):
         for setup in machine.get("setup_times", []):
             fields(setup, ["from", "to", "duration"], ["to", "duration"])
     for operation in problem["operations"]:
-        fields(operation, ["id", "alternatives", "predecessors", "release", "due", "weight", "family"], ["id", "alternatives"])
+        fields(operation, ["id", "alternatives", "predecessors", "release", "due", "weight", "family", "resources", "inputs", "outputs"], ["id", "alternatives"])
+        for inventory_use in [*operation.get("inputs", []), *operation.get("outputs", [])]:
+            fields(inventory_use, ["inventory", "quantity"], ["inventory", "quantity"])
+            uint(inventory_use["inventory"])
+            uint(inventory_use["quantity"], positive=True)
+        for field in ("inputs", "outputs"):
+            indices = [use["inventory"] for use in operation.get(field, [])]
+            if len(set(indices)) != len(indices):
+                raise ValueError("inventory indices within each input/output list must be unique")
+        for requirement in operation.get("resources", []):
+            fields(requirement, ["resource", "amount"], ["resource", "amount"])
+            if isinstance(requirement["amount"], bool) or not isinstance(requirement["amount"], int) or requirement["amount"] <= 0:
+                raise ValueError("resource amount must be a positive integer")
+        requirements = [r["resource"] for r in operation.get("resources", [])]
+        if len(set(requirements)) != len(requirements):
+            raise ValueError("operation resource indices must be unique")
         for alternative in operation["alternatives"]:
             fields(alternative, ["machine", "duration"], ["machine", "duration"])
+
+
+def add_inventories(model, inventories, operations, starts, ends):
+    times = [[] for _ in inventories]
+    changes = [[] for _ in inventories]
+    for i, inventory in enumerate(inventories):
+        initial = inventory.get("initial", 0)
+        if initial:
+            times[i].append(0)
+            changes[i].append(initial)
+        for supply in inventory.get("supplies", []):
+            times[i].append(supply["at"])
+            changes[i].append(supply["quantity"])
+    for i, operation in enumerate(operations):
+        for field, event_time, sign in (("inputs", starts[i], -1), ("outputs", ends[i], 1)):
+            for requirement in operation.get(field, []):
+                inventory = requirement["inventory"]
+                quantity = requirement["quantity"]
+                if not 0 <= inventory < len(inventories) or quantity <= 0:
+                    raise ValueError("invalid inventory requirement")
+                times[inventory].append(event_time)
+                changes[inventory].append(sign * quantity)
+    for i in range(len(inventories)):
+        maximum = sum(max(0, quantity) for quantity in changes[i])
+        if maximum >= 2**60 or any(abs(q) >= 2**60 for q in changes[i]):
+            raise ValueError("inventory quantities exceed CP-SAT comparison range")
+        if times[i]:
+            model.add_reservoir_constraint(times[i], changes[i], 0, maximum)
 
 
 def add_setup_circuits(model, machines, operations, machine_choices, starts, ends, setup_starts):

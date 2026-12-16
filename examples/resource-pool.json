@@ -1,0 +1,8 @@
+{
+  "machines": [{"id": "m0"}, {"id": "m1"}],
+  "resources": [{"id": "shared-operators", "capacity": 1}],
+  "operations": [
+    {"id": "a", "alternatives": [{"machine": 0, "duration": 5}], "resources": [{"resource": 0, "amount": 1}]},
+    {"id": "b", "alternatives": [{"machine": 1, "duration": 7}], "resources": [{"resource": 0, "amount": 1}]}
+  ]
+}
