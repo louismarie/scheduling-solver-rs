@@ -4,6 +4,7 @@ use scheduling_solver::*;
 
 fn problem(machines: usize, operations: Vec<Operation>) -> Problem {
     Problem {
+        resources: Vec::new(),
         machines: (0..machines)
             .map(|index| Machine {
                 id: format!("m{index}"),
@@ -16,6 +17,7 @@ fn problem(machines: usize, operations: Vec<Operation>) -> Problem {
 
 fn operation(index: usize, machine: usize, duration: u64, predecessors: &[usize]) -> Operation {
     Operation {
+        resources: Vec::new(),
         id: format!("o{index}"),
         alternatives: vec![Alternative { machine, duration }],
         predecessors: predecessors.to_vec(),

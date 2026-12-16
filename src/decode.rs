@@ -1,7 +1,8 @@
 use crate::model::{
-    ErrorKind, Problem, Schedule, ScheduledOperation, SolverError, TimeWindow, checked_add,
-    setup_duration,
+    ErrorKind, Problem, ResourceUse, Schedule, ScheduledOperation, SolverError, TimeWindow,
+    checked_add, setup_duration,
 };
+use crate::resource::ResourceTimeline;
 use crate::validate::{PreparedProblem, prepare, ready_set, schedule_totals, validate_schedule};
 use serde::{Deserialize, Serialize};
 
@@ -67,6 +68,11 @@ pub(crate) fn decode_prepared(
         .map(|operation| operation.predecessors.len())
         .collect();
     let mut machines: Vec<Vec<usize>> = vec![Vec::new(); problem.machines.len()];
+    let mut resources: Vec<_> = problem
+        .resources
+        .iter()
+        .map(|resource| ResourceTimeline::new(resource.capacity))
+        .collect();
     let mut schedule = Schedule {
         operations: vec![
             ScheduledOperation {
@@ -128,8 +134,20 @@ pub(crate) fn decode_prepared(
             } else {
                 (u64::MAX, None)
             };
-            let Some(setup_start) = first_slot(calendar, earliest.max(previous_end), length, limit)
-            else {
+            let setup_start = if operation.resources.is_empty() {
+                first_slot(calendar, earliest.max(previous_end), length, limit)
+            } else {
+                first_resource_slot(
+                    &resources,
+                    &operation.resources,
+                    calendar,
+                    earliest.max(previous_end),
+                    setup,
+                    length,
+                    limit,
+                )?
+            };
+            let Some(setup_start) = setup_start else {
                 continue;
             };
             let start = checked_add(setup_start, setup)?;
@@ -160,6 +178,9 @@ pub(crate) fn decode_prepared(
             end,
         };
         sequence.insert(gap, index);
+        for usage in &operation.resources {
+            resources[usage.resource].reserve(start, end, usage.amount)?;
+        }
         for &successor in &prepared.successors[index] {
             indegrees[successor] -= 1;
             if indegrees[successor] == 0 {
@@ -169,6 +190,41 @@ pub(crate) fn decode_prepared(
     }
     schedule_totals(problem, &mut schedule)?;
     Ok(schedule)
+}
+
+fn first_resource_slot(
+    resources: &[ResourceTimeline],
+    usages: &[ResourceUse],
+    calendar: &[TimeWindow],
+    mut earliest: u64,
+    setup: u64,
+    length: u64,
+    limit: u64,
+) -> Result<Option<u64>, SolverError> {
+    while let Some(setup_start) = first_slot(calendar, earliest, length, limit) {
+        let start = checked_add(setup_start, setup)?;
+        let end = checked_add(setup_start, length)?;
+        let mut blocked_until = None;
+        for usage in usages {
+            if let Some(until) =
+                resources[usage.resource].first_conflict_end(start, end, usage.amount)?
+            {
+                blocked_until =
+                    Some(blocked_until.map_or(until, |current: u64| current.max(until)));
+            }
+        }
+        let Some(until) = blocked_until else {
+            return Ok(Some(setup_start));
+        };
+        let Some(next) = until.checked_sub(setup).filter(|&next| next > setup_start) else {
+            return Err(SolverError::new(
+                ErrorKind::NoSchedule,
+                "resource search did not advance",
+            ));
+        };
+        earliest = next;
+    }
+    Ok(None)
 }
 
 fn first_slot(calendar: &[TimeWindow], mut start: u64, length: u64, limit: u64) -> Option<u64> {

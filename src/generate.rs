@@ -53,6 +53,7 @@ pub fn generate(options: &GenerateOptions) -> Result<Problem, SolverError> {
         })?;
     let mut random = Random::new(options.seed);
     let mut problem = Problem {
+        resources: Vec::new(),
         machines: (0..options.machines)
             .map(|machine| Machine {
                 id: format!("m{machine}"),
@@ -81,6 +82,7 @@ pub fn generate(options: &GenerateOptions) -> Result<Problem, SolverError> {
                 })
                 .collect();
             problem.operations.push(Operation {
+                resources: Vec::new(),
                 id: format!("j{job}_o{step}"),
                 alternatives,
                 predecessors: if step == 0 {

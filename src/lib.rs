@@ -6,6 +6,7 @@
 pub mod decode;
 pub mod generate;
 pub mod model;
+mod resource;
 pub mod search;
 pub mod validate;
 

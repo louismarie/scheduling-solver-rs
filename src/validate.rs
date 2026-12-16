@@ -23,6 +23,17 @@ pub fn lower_bounds(problem: &Problem) -> Result<LowerBounds, SolverError> {
 
 pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverError> {
     let invalid = |message| SolverError::new(ErrorKind::InvalidProblem, message);
+    let mut resource_ids = HashSet::new();
+    for (index, resource) in problem.resources.iter().enumerate() {
+        if resource.id.trim().is_empty()
+            || !resource_ids.insert(&resource.id)
+            || resource.capacity == 0
+        {
+            return Err(invalid(format!(
+                "resource {index} has an empty or duplicate id or zero capacity"
+            )));
+        }
+    }
     let mut machine_ids = HashSet::new();
     let mut calendars = Vec::with_capacity(problem.machines.len());
     for (index, machine) in problem.machines.iter().enumerate() {
@@ -65,6 +76,7 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
     let mut min_durations = Vec::with_capacity(count);
     let mut total_work = 0_u128;
     let mut mandatory_work = vec![0_u128; problem.machines.len()];
+    let mut resource_work = vec![0_u128; problem.resources.len()];
     for (index, operation) in problem.operations.iter().enumerate() {
         if operation.id.trim().is_empty() || !ids.insert(&operation.id) {
             return Err(invalid(format!(
@@ -95,6 +107,26 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
             minimum = minimum.min(alternative.duration);
         }
         min_durations.push(minimum);
+        let mut resources = HashSet::new();
+        for usage in &operation.resources {
+            let Some(resource) = problem.resources.get(usage.resource) else {
+                return Err(invalid(format!(
+                    "operation {index} uses an unknown resource"
+                )));
+            };
+            if usage.amount == 0
+                || usage.amount > resource.capacity
+                || !resources.insert(usage.resource)
+            {
+                return Err(invalid(format!(
+                    "operation {index} has zero, duplicate or excessive resource demand"
+                )));
+            }
+            let work = u128::from(minimum) * u128::from(usage.amount);
+            resource_work[usage.resource] = resource_work[usage.resource]
+                .checked_add(work)
+                .ok_or_else(SolverError::overflow)?;
+        }
         total_work += u128::from(minimum);
         if operation.alternatives.len() == 1 {
             mandatory_work[operation.alternatives[0].machine] += u128::from(minimum);
@@ -161,6 +193,12 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
         let work = u64::try_from(work).map_err(|_| SolverError::overflow())?;
         bound.makespan = bound.makespan.max(work);
     }
+    for (index, work) in resource_work.into_iter().enumerate() {
+        let bound_for_resource = work.div_ceil(u128::from(problem.resources[index].capacity));
+        bound.makespan = bound
+            .makespan
+            .max(u64::try_from(bound_for_resource).map_err(|_| SolverError::overflow())?);
+    }
     if !problem.machines.is_empty() {
         let average = total_work.div_ceil(problem.machines.len() as u128);
         bound.makespan = bound
@@ -190,6 +228,7 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
     }
     let mut entries = vec![None; problem.operations.len()];
     let mut machine_entries = vec![Vec::new(); problem.machines.len()];
+    let mut resource_events = vec![Vec::new(); problem.resources.len()];
     for entry in &schedule.operations {
         if entry.operation >= entries.len() || entry.machine >= machine_entries.len() {
             return Err(invalid(
@@ -228,6 +267,10 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
             )));
         }
         machine_entries[entry.machine].push(entry);
+        for usage in &operation.resources {
+            resource_events[usage.resource].push((entry.start, true, usage.amount));
+            resource_events[usage.resource].push((entry.end, false, usage.amount));
+        }
     }
     let mut makespan = 0;
     let mut tardiness = 0_u128;
@@ -284,6 +327,24 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
             }
             previous_end = entry.end;
             previous_family = operation.family.as_deref();
+        }
+    }
+    for (resource_index, events) in resource_events.iter_mut().enumerate() {
+        // Ends precede starts at the same timestamp for half-open intervals.
+        events.sort_unstable_by_key(|&(time, starts, _)| (time, starts));
+        let mut load = 0_u64;
+        let capacity = problem.resources[resource_index].capacity;
+        for &(_, starts, amount) in events.iter() {
+            load = if starts {
+                if amount > capacity - load {
+                    return Err(invalid(format!(
+                        "resource {resource_index} exceeds its capacity"
+                    )));
+                }
+                load + amount
+            } else {
+                load.checked_sub(amount).ok_or_else(SolverError::overflow)?
+            };
         }
     }
     let tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
