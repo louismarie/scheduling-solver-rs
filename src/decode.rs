@@ -19,8 +19,10 @@ pub fn decode(problem: &Problem, genome: &Genome) -> Result<Schedule, SolverErro
     decode_prepared(&prepared, genome)
 }
 
-/// Convert an independently validated schedule into a search seed. Decoding the
-/// genome can left-shift entries; it does not retain intentional machine idle time.
+/// Convert an independently validated schedule into a search seed. The genome
+/// does not retain intentional idle time or the complete machine sequence.
+/// Decoding can improve or worsen it, especially with non-triangular setups.
+/// Keep the original schedule separately when preserving an incumbent matters.
 pub fn genome_from_schedule(problem: &Problem, schedule: &Schedule) -> Result<Genome, SolverError> {
     validate_schedule(problem, schedule)?;
     let mut genome = Genome {

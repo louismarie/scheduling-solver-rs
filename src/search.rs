@@ -55,13 +55,18 @@ pub struct SolveResult {
     pub objective: Objective,
     pub score: Score,
     pub lower_bounds: LowerBounds,
+    /// Gap for the primary objective only. Zero tardiness does not prove that
+    /// the makespan tie-breaker is optimal.
     pub relative_gap: f64,
     pub schedule: Schedule,
     pub genome: Genome,
+    /// Whether public `decode` reproduces every schedule entry.
+    pub genome_reproduces_schedule: bool,
     pub seed: u64,
     pub evaluations: u64,
     pub rejected_evaluations: u64,
     pub elapsed_ms: u64,
+    pub first_feasible_ms: u64,
     pub threads: usize,
     pub restarts: usize,
     pub deterministic: bool,
@@ -72,9 +77,40 @@ struct Candidate {
     genome: Genome,
     schedule: Schedule,
     score: Score,
+    machine_previous: Vec<Option<usize>>,
+    machine_next: Vec<Option<usize>>,
+    chronological_rank: Vec<u64>,
 }
 
 impl Candidate {
+    fn new(problem: &Problem, genome: Genome, schedule: Schedule, objective: Objective) -> Self {
+        let count = problem.operations.len();
+        let score = objective.score(&schedule);
+        let mut order: Vec<_> = schedule.operations.iter().collect();
+        order.sort_unstable_by_key(|entry| (entry.setup_start, entry.operation));
+        let mut chronological_rank = vec![0; count];
+        let mut machine_previous = vec![None; count];
+        let mut machine_next = vec![None; count];
+        let mut last_on_machine = vec![None; problem.machines.len()];
+        for (rank, entry) in order.into_iter().enumerate() {
+            let index = entry.operation;
+            chronological_rank[index] = rank as u64;
+            if let Some(previous) = last_on_machine[entry.machine] {
+                machine_previous[index] = Some(previous);
+                machine_next[previous] = Some(index);
+            }
+            last_on_machine[entry.machine] = Some(index);
+        }
+        Self {
+            genome,
+            schedule,
+            score,
+            machine_previous,
+            machine_next,
+            chronological_rank,
+        }
+    }
+
     fn better_than(&self, other: &Self) -> bool {
         (self.score, &self.genome) < (other.score, &other.genome)
     }
@@ -85,9 +121,11 @@ struct RunResult {
     evaluations: u64,
     rejected: u64,
     timed_out: bool,
+    first_feasible_ms: Option<u64>,
 }
 
-/// Solve with a finite decoder-evaluation budget. Evaluation-only runs are
+/// Solve with a finite search decoder-evaluation budget. Seed validation and
+/// final validation/replay checks are outside that budget. Evaluation-only runs are
 /// reproducible across thread counts. A time limit is checked between decoder
 /// evaluations and cannot interrupt a decoder already in progress.
 pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, SolverError> {
@@ -118,14 +156,11 @@ pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, S
         schedule
             .operations
             .sort_unstable_by_key(|entry| entry.operation);
-        Some(Candidate {
-            genome,
-            score: options.objective.score(&schedule),
-            schedule,
-        })
+        Some(Candidate::new(problem, genome, schedule, options.objective))
     } else {
         None
     };
+    let initial_feasible_ms = initial.as_ref().map(|_| elapsed_ms(started));
     let restarts = options
         .restarts
         .min(usize::try_from(options.max_evaluations).unwrap_or(usize::MAX));
@@ -159,6 +194,7 @@ pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, S
             .collect()
     });
     let mut best = initial;
+    let mut first_feasible_ms = initial_feasible_ms;
     let mut evaluations = 0;
     let mut rejected = 0;
     let mut timed_out = false;
@@ -166,6 +202,9 @@ pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, S
         evaluations += run.evaluations;
         rejected += run.rejected;
         timed_out |= run.timed_out;
+        if let Some(first) = run.first_feasible_ms {
+            first_feasible_ms = Some(first_feasible_ms.map_or(first, |current| current.min(first)));
+        }
         if let Some(candidate) = run.best
             && best.as_ref().is_none_or(|best| candidate.better_than(best))
         {
@@ -189,6 +228,8 @@ pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, S
     } else {
         best.score.primary.saturating_sub(bound) as f64 / best.score.primary as f64
     };
+    let genome_reproduces_schedule =
+        decode_prepared(&prepared, &best.genome).is_ok_and(|schedule| schedule == best.schedule);
     Ok(SolveResult {
         status: if proven {
             SolveStatus::Optimal
@@ -208,10 +249,12 @@ pub fn solve(problem: &Problem, options: &SolveOptions) -> Result<SolveResult, S
         relative_gap,
         schedule: best.schedule,
         genome: best.genome,
+        genome_reproduces_schedule,
         seed: options.seed,
         evaluations,
         rejected_evaluations: rejected,
-        elapsed_ms: u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+        elapsed_ms: elapsed_ms(started),
+        first_feasible_ms: first_feasible_ms.unwrap_or(0),
         threads,
         restarts,
         deterministic: deadline.is_none(),
@@ -249,6 +292,7 @@ fn run_search(
         evaluations: 0,
         rejected: 0,
         timed_out: false,
+        first_feasible_ms: None,
     };
     for iteration in 0..budget {
         // Restart zero constructs a candidate even under a very short budget.
@@ -279,39 +323,44 @@ fn run_search(
             stale += 1;
             continue;
         };
-        let candidate = Candidate {
-            genome: genome.clone(),
-            score: options.objective.score(&schedule),
-            schedule,
-        };
-        let improved = best.as_ref().is_none_or(|best| candidate.better_than(best));
+        result
+            .first_feasible_ms
+            .get_or_insert_with(|| elapsed_ms(started));
+        let score = options.objective.score(&schedule);
+        let improved = best
+            .as_ref()
+            .is_none_or(|best| (score, &genome) < (best.score, &best.genome));
         if improved {
-            best = Some(candidate.clone());
             stale = 0;
         } else {
             stale += 1;
         }
         let accept = current.as_ref().is_none_or(|current| {
-            if candidate.score <= current.score {
+            if score <= current.score {
                 return true;
             }
-            let difference = if candidate.score.primary == current.score.primary {
-                candidate
-                    .score
-                    .secondary
-                    .saturating_sub(current.score.secondary)
+            let difference = if score.primary == current.score.primary {
+                score.secondary.saturating_sub(current.score.secondary)
             } else {
-                candidate
-                    .score
-                    .primary
-                    .saturating_sub(current.score.primary)
+                score.primary.saturating_sub(current.score.primary)
             };
             let scale = current.score.primary.max(current.score.secondary).max(1) as f64;
             let temperature = if stale > 200 { 0.025 } else { 0.005 };
             random.unit() < (-(difference as f64) / (scale * temperature)).exp()
         });
-        if accept {
-            current = Some(candidate);
+        if improved || accept {
+            let candidate = Candidate::new(
+                prepared.problem,
+                genome.clone(),
+                schedule,
+                options.objective,
+            );
+            if improved {
+                best = Some(candidate.clone());
+            }
+            if accept {
+                current = Some(candidate);
+            }
         }
         if best
             .as_ref()
@@ -384,7 +433,7 @@ fn mutate(
     if count == 0 {
         return genome;
     }
-    let critical = critical_operations(prepared.problem, &current.schedule, objective);
+    let critical = critical_operations(prepared.problem, current, objective);
     let target = if !critical.is_empty() && random.usize(4) != 0 {
         critical[random.usize(critical.len())]
     } else {
@@ -392,31 +441,16 @@ fn mutate(
     };
     match random.usize(10) {
         0..=3 => {
-            let entry = &current.schedule.operations[target];
-            let mut sequence: Vec<_> = current
-                .schedule
-                .operations
-                .iter()
-                .filter(|other| other.machine == entry.machine)
-                .collect();
-            sequence.sort_unstable_by_key(|entry| (entry.setup_start, entry.operation));
-            if let Some(position) = sequence.iter().position(|entry| entry.operation == target) {
-                let neighbor =
-                    if position > 0 && (position + 1 == sequence.len() || random.usize(2) == 0) {
-                        Some(sequence[position - 1].operation)
-                    } else {
-                        sequence.get(position + 1).map(|entry| entry.operation)
-                    };
-                if let Some(neighbor) = neighbor {
-                    // Rank normalization avoids saturated random keys and makes
-                    // a swap correspond to the current machine sequence.
-                    let mut order: Vec<_> = current.schedule.operations.iter().collect();
-                    order.sort_unstable_by_key(|entry| (entry.setup_start, entry.operation));
-                    for (rank, entry) in order.into_iter().enumerate() {
-                        genome.priorities[entry.operation] = rank as u64;
-                    }
-                    genome.priorities.swap(target, neighbor);
-                }
+            let previous = current.machine_previous[target];
+            let next = current.machine_next[target];
+            let neighbor = if previous.is_some() && (next.is_none() || random.usize(2) == 0) {
+                previous
+            } else {
+                next
+            };
+            if let Some(neighbor) = neighbor {
+                genome.priorities = current.chronological_rank.clone();
+                genome.priorities.swap(target, neighbor);
             }
         }
         4..=6 => {
@@ -454,7 +488,12 @@ fn perturb(genome: &mut Genome, prepared: &PreparedProblem<'_>, random: &mut Ran
     }
 }
 
-fn critical_operations(problem: &Problem, schedule: &Schedule, objective: Objective) -> Vec<usize> {
+fn critical_operations(
+    problem: &Problem,
+    candidate: &Candidate,
+    objective: Objective,
+) -> Vec<usize> {
+    let schedule = &candidate.schedule;
     let mut current = match objective {
         Objective::Makespan => schedule
             .operations
@@ -476,16 +515,17 @@ fn critical_operations(problem: &Problem, schedule: &Schedule, objective: Object
             .predecessors
             .iter()
             .map(|&index| &schedule.operations[index]);
-        let machine_predecessor = schedule.operations.iter().filter(|other| {
-            other.machine == entry.machine
-                && other.end <= entry.setup_start
-                && other.operation != entry.operation
-        });
+        let machine_predecessor =
+            candidate.machine_previous[entry.operation].map(|index| &schedule.operations[index]);
         current = predecessor
             .chain(machine_predecessor)
             .max_by_key(|entry| (entry.end, entry.operation));
     }
     chain
+}
+
+fn elapsed_ms(started: Instant) -> u64 {
+    u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
 /// SplitMix64 keeps the seed mapping independent of external RNG versions.

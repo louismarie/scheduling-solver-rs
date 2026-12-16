@@ -339,10 +339,150 @@ fn evaluation_budget_and_determinism_hold_across_thread_counts() {
     assert_eq!(first.evaluations, second.evaluations);
     assert!(first.evaluations <= options.max_evaluations);
     assert!(first.deterministic);
+    assert!(first.first_feasible_ms <= first.elapsed_ms);
+    assert_eq!(
+        first.genome_reproduces_schedule,
+        decode(&problem, &first.genome).is_ok_and(|schedule| schedule == first.schedule)
+    );
     options.time_limit_ms = Some(1);
     let timed = solve(&problem, &options).unwrap();
     assert!(!timed.deterministic);
     validate_schedule(&problem, &timed.schedule).unwrap();
+}
+
+#[test]
+fn external_incumbent_survives_non_triangular_setup_replay() {
+    let mut problem = problem(
+        2,
+        vec![
+            operation(0, 0, 1, &[]),
+            operation(1, 0, 1, &[3]),
+            operation(2, 0, 1, &[]),
+            operation(3, 1, 50, &[]),
+            operation(4, 0, 5, &[]),
+        ],
+    );
+    problem.operations[0].family = Some("a".into());
+    problem.operations[1].family = Some("a".into());
+    problem.operations[2].family = Some("c".into());
+    problem.operations[4].family = Some("b".into());
+    problem.operations[4].release = 49;
+    problem.machines[0].setup_times.push(SetupTime {
+        from: Some("a".into()),
+        to: "b".into(),
+        duration: 100,
+    });
+    let seed = Schedule {
+        operations: vec![
+            ScheduledOperation {
+                operation: 0,
+                machine: 0,
+                setup_start: 0,
+                start: 0,
+                end: 1,
+            },
+            ScheduledOperation {
+                operation: 1,
+                machine: 0,
+                setup_start: 50,
+                start: 50,
+                end: 51,
+            },
+            ScheduledOperation {
+                operation: 2,
+                machine: 0,
+                setup_start: 51,
+                start: 51,
+                end: 52,
+            },
+            ScheduledOperation {
+                operation: 3,
+                machine: 1,
+                setup_start: 0,
+                start: 0,
+                end: 50,
+            },
+            ScheduledOperation {
+                operation: 4,
+                machine: 0,
+                setup_start: 52,
+                start: 52,
+                end: 57,
+            },
+        ],
+        makespan: 57,
+        weighted_tardiness: 0,
+    };
+    validate_schedule(&problem, &seed).unwrap();
+    let options = SolveOptions {
+        max_evaluations: 1,
+        restarts: 1,
+        threads: 1,
+        initial_schedule: Some(seed.clone()),
+        ..SolveOptions::default()
+    };
+    let result = solve(&problem, &options).unwrap();
+    assert_eq!(result.schedule, seed);
+    assert!(!result.genome_reproduces_schedule);
+    assert_eq!(decode(&problem, &result.genome).unwrap().makespan, 156);
+    assert!(result.first_feasible_ms <= result.elapsed_ms);
+}
+
+#[test]
+fn familyless_operation_sets_the_following_setup_origin_to_none() {
+    let mut problem = problem(
+        1,
+        vec![
+            operation(0, 0, 1, &[]),
+            operation(1, 0, 1, &[]),
+            operation(2, 0, 1, &[]),
+        ],
+    );
+    problem.operations[0].family = Some("a".into());
+    problem.operations[2].family = Some("b".into());
+    problem.machines[0].setup_times = vec![
+        SetupTime {
+            from: Some("a".into()),
+            to: "b".into(),
+            duration: 100,
+        },
+        SetupTime {
+            from: None,
+            to: "b".into(),
+            duration: 2,
+        },
+    ];
+    let schedule = decode(&problem, &genome(3)).unwrap();
+    assert_eq!(schedule.operations[2].setup_start, 2);
+    assert_eq!(schedule.operations[2].start, 4);
+    validate_schedule(&problem, &schedule).unwrap();
+}
+
+#[test]
+fn invalid_search_options_and_malformed_genomes_are_rejected() {
+    let problem = problem(1, vec![operation(0, 0, 1, &[])]);
+    assert_eq!(
+        decode(&problem, &Genome::default()).unwrap_err().kind,
+        ErrorKind::InvalidGenome
+    );
+    let mut options = options();
+    options.max_evaluations = 0;
+    assert_eq!(
+        solve(&problem, &options).unwrap_err().kind,
+        ErrorKind::InvalidOptions
+    );
+    options.max_evaluations = 1;
+    options.threads = 0;
+    assert_eq!(
+        solve(&problem, &options).unwrap_err().kind,
+        ErrorKind::InvalidOptions
+    );
+    options.threads = 1;
+    options.initial_genome = Some(Genome::default());
+    assert_eq!(
+        solve(&problem, &options).unwrap_err().kind,
+        ErrorKind::InvalidGenome
+    );
 }
 
 #[test]
