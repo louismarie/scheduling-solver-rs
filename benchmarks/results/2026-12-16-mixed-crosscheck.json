@@ -1,0 +1,2618 @@
+{
+  "cases": [
+    {
+      "seed": 1,
+      "objective": "makespan",
+      "rust_score": [
+        25
+      ],
+      "exact_score": [
+        25
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 1,
+      "objective": "tardiness",
+      "rust_score": [
+        15,
+        25
+      ],
+      "exact_score": [
+        15,
+        25
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 2,
+      "objective": "makespan",
+      "rust_score": [
+        34
+      ],
+      "exact_score": [
+        34
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 2,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        34
+      ],
+      "exact_score": [
+        0,
+        34
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 3,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 3,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        21
+      ],
+      "exact_score": [
+        8,
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 4,
+      "objective": "makespan",
+      "rust_score": [
+        7
+      ],
+      "exact_score": [
+        7
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 4,
+      "objective": "tardiness",
+      "rust_score": [
+        4,
+        7
+      ],
+      "exact_score": [
+        4,
+        7
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 5,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 5,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        14
+      ],
+      "exact_score": [
+        8,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 6,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 6,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        22
+      ],
+      "exact_score": [
+        0,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 7,
+      "objective": "makespan",
+      "rust_score": [
+        24
+      ],
+      "exact_score": [
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 7,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        24
+      ],
+      "exact_score": [
+        0,
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 8,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 8,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        22
+      ],
+      "exact_score": [
+        0,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 9,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 9,
+      "objective": "tardiness",
+      "rust_score": [
+        24,
+        20
+      ],
+      "exact_score": [
+        24,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 10,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 10,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        14
+      ],
+      "exact_score": [
+        0,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 11,
+      "objective": "makespan",
+      "rust_score": [
+        8
+      ],
+      "exact_score": [
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 11,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        8
+      ],
+      "exact_score": [
+        0,
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 12,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 12,
+      "objective": "tardiness",
+      "rust_score": [
+        47,
+        20
+      ],
+      "exact_score": [
+        47,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 13,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 13,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        22
+      ],
+      "exact_score": [
+        0,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 14,
+      "objective": "makespan",
+      "rust_score": [
+        13
+      ],
+      "exact_score": [
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 14,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        13
+      ],
+      "exact_score": [
+        12,
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 15,
+      "objective": "makespan",
+      "rust_score": [
+        18
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 15,
+      "objective": "tardiness",
+      "rust_score": [
+        3,
+        18
+      ],
+      "exact_score": [
+        3,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 16,
+      "objective": "makespan",
+      "rust_score": [
+        7
+      ],
+      "exact_score": [
+        7
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 16,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        7
+      ],
+      "exact_score": [
+        0,
+        7
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 17,
+      "objective": "makespan",
+      "rust_score": [
+        15
+      ],
+      "exact_score": [
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 17,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        15
+      ],
+      "exact_score": [
+        0,
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 18,
+      "objective": "makespan",
+      "rust_score": [
+        31
+      ],
+      "exact_score": [
+        31
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 18,
+      "objective": "tardiness",
+      "rust_score": [
+        97,
+        32
+      ],
+      "exact_score": [
+        97,
+        32
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 19,
+      "objective": "makespan",
+      "rust_score": [
+        11
+      ],
+      "exact_score": [
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 19,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        11
+      ],
+      "exact_score": [
+        0,
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 20,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 20,
+      "objective": "tardiness",
+      "rust_score": [
+        4,
+        14
+      ],
+      "exact_score": [
+        4,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 21,
+      "objective": "makespan",
+      "rust_score": [
+        18
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 21,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        18
+      ],
+      "exact_score": [
+        12,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 22,
+      "objective": "makespan",
+      "rust_score": [
+        31
+      ],
+      "exact_score": [
+        31
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 22,
+      "objective": "tardiness",
+      "rust_score": [
+        40,
+        31
+      ],
+      "exact_score": [
+        40,
+        31
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 23,
+      "objective": "makespan",
+      "rust_score": [
+        24
+      ],
+      "exact_score": [
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 23,
+      "objective": "tardiness",
+      "rust_score": [
+        72,
+        24
+      ],
+      "exact_score": [
+        72,
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 24,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 24,
+      "objective": "tardiness",
+      "rust_score": [
+        41,
+        22
+      ],
+      "exact_score": [
+        41,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 25,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 25,
+      "objective": "tardiness",
+      "rust_score": [
+        4,
+        20
+      ],
+      "exact_score": [
+        4,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 26,
+      "objective": "makespan",
+      "rust_score": [
+        10
+      ],
+      "exact_score": [
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 26,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        10
+      ],
+      "exact_score": [
+        0,
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 27,
+      "objective": "makespan",
+      "rust_score": [
+        13
+      ],
+      "exact_score": [
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 27,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        13
+      ],
+      "exact_score": [
+        0,
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 28,
+      "objective": "makespan",
+      "rust_score": [
+        13
+      ],
+      "exact_score": [
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 28,
+      "objective": "tardiness",
+      "rust_score": [
+        14,
+        15
+      ],
+      "exact_score": [
+        14,
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 29,
+      "objective": "makespan",
+      "rust_score": [
+        16
+      ],
+      "exact_score": [
+        16
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 29,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        16
+      ],
+      "exact_score": [
+        0,
+        16
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 30,
+      "objective": "makespan",
+      "rust_score": [
+        15
+      ],
+      "exact_score": [
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 30,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        15
+      ],
+      "exact_score": [
+        8,
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 31,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 31,
+      "objective": "tardiness",
+      "rust_score": [
+        1,
+        22
+      ],
+      "exact_score": [
+        1,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 32,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 32,
+      "objective": "tardiness",
+      "rust_score": [
+        28,
+        20
+      ],
+      "exact_score": [
+        28,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 33,
+      "objective": "makespan",
+      "rust_score": [
+        12
+      ],
+      "exact_score": [
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 33,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        12
+      ],
+      "exact_score": [
+        0,
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 34,
+      "objective": "makespan",
+      "rust_score": [
+        8
+      ],
+      "exact_score": [
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 34,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        8
+      ],
+      "exact_score": [
+        0,
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 35,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 35,
+      "objective": "tardiness",
+      "rust_score": [
+        16,
+        26
+      ],
+      "exact_score": [
+        16,
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 36,
+      "objective": "makespan",
+      "rust_score": [
+        23
+      ],
+      "exact_score": [
+        23
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 36,
+      "objective": "tardiness",
+      "rust_score": [
+        26,
+        27
+      ],
+      "exact_score": [
+        26,
+        27
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 37,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 37,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        9
+      ],
+      "exact_score": [
+        12,
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 38,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 38,
+      "objective": "tardiness",
+      "rust_score": [
+        5,
+        19
+      ],
+      "exact_score": [
+        5,
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 39,
+      "objective": "makespan",
+      "rust_score": [
+        15
+      ],
+      "exact_score": [
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 39,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        15
+      ],
+      "exact_score": [
+        0,
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 40,
+      "objective": "makespan",
+      "rust_score": [
+        13
+      ],
+      "exact_score": [
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 40,
+      "objective": "tardiness",
+      "rust_score": [
+        15,
+        14
+      ],
+      "exact_score": [
+        15,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 41,
+      "objective": "makespan",
+      "rust_score": [
+        17
+      ],
+      "exact_score": [
+        17
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 41,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        17
+      ],
+      "exact_score": [
+        12,
+        17
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 42,
+      "objective": "makespan",
+      "rust_score": [
+        23
+      ],
+      "exact_score": [
+        23
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 42,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        23
+      ],
+      "exact_score": [
+        0,
+        23
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 43,
+      "objective": "makespan",
+      "rust_score": [
+        26
+      ],
+      "exact_score": [
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 43,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        26
+      ],
+      "exact_score": [
+        12,
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 44,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 44,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        9
+      ],
+      "exact_score": [
+        0,
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 45,
+      "objective": "makespan",
+      "rust_score": [
+        10
+      ],
+      "exact_score": [
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 45,
+      "objective": "tardiness",
+      "rust_score": [
+        1,
+        10
+      ],
+      "exact_score": [
+        1,
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 46,
+      "objective": "makespan",
+      "rust_score": [
+        26
+      ],
+      "exact_score": [
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 46,
+      "objective": "tardiness",
+      "rust_score": [
+        19,
+        26
+      ],
+      "exact_score": [
+        19,
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 47,
+      "objective": "makespan",
+      "rust_score": [
+        28
+      ],
+      "exact_score": [
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 47,
+      "objective": "tardiness",
+      "rust_score": [
+        31,
+        28
+      ],
+      "exact_score": [
+        31,
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 48,
+      "objective": "makespan",
+      "rust_score": [
+        8
+      ],
+      "exact_score": [
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 48,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        8
+      ],
+      "exact_score": [
+        8,
+        8
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 49,
+      "objective": "makespan",
+      "rust_score": [
+        15
+      ],
+      "exact_score": [
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 49,
+      "objective": "tardiness",
+      "rust_score": [
+        12,
+        15
+      ],
+      "exact_score": [
+        12,
+        15
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 50,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 50,
+      "objective": "tardiness",
+      "rust_score": [
+        61,
+        21
+      ],
+      "exact_score": [
+        61,
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 51,
+      "objective": "makespan",
+      "rust_score": [
+        29
+      ],
+      "exact_score": [
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 51,
+      "objective": "tardiness",
+      "rust_score": [
+        94,
+        29
+      ],
+      "exact_score": [
+        94,
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 52,
+      "objective": "makespan",
+      "rust_score": [
+        11
+      ],
+      "exact_score": [
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 52,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        11
+      ],
+      "exact_score": [
+        0,
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 53,
+      "objective": "makespan",
+      "rust_score": [
+        17
+      ],
+      "exact_score": [
+        17
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 53,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        17
+      ],
+      "exact_score": [
+        8,
+        17
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 54,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 54,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        22
+      ],
+      "exact_score": [
+        0,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 55,
+      "objective": "makespan",
+      "rust_score": [
+        29
+      ],
+      "exact_score": [
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 55,
+      "objective": "tardiness",
+      "rust_score": [
+        49,
+        29
+      ],
+      "exact_score": [
+        49,
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 56,
+      "objective": "makespan",
+      "rust_score": [
+        13
+      ],
+      "exact_score": [
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 56,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        13
+      ],
+      "exact_score": [
+        0,
+        13
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 57,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 57,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        20
+      ],
+      "exact_score": [
+        0,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 58,
+      "objective": "makespan",
+      "rust_score": [
+        10
+      ],
+      "exact_score": [
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 58,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        10
+      ],
+      "exact_score": [
+        0,
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 59,
+      "objective": "makespan",
+      "rust_score": [
+        29
+      ],
+      "exact_score": [
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 59,
+      "objective": "tardiness",
+      "rust_score": [
+        96,
+        29
+      ],
+      "exact_score": [
+        96,
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 60,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 60,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        20
+      ],
+      "exact_score": [
+        0,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 61,
+      "objective": "makespan",
+      "rust_score": [
+        17
+      ],
+      "exact_score": [
+        16
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 61,
+      "objective": "tardiness",
+      "rust_score": [
+        22,
+        19
+      ],
+      "exact_score": [
+        20,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 62,
+      "objective": "makespan",
+      "rust_score": [
+        18
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 62,
+      "objective": "tardiness",
+      "rust_score": [
+        33,
+        18
+      ],
+      "exact_score": [
+        33,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 63,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 63,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        14
+      ],
+      "exact_score": [
+        0,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 64,
+      "objective": "makespan",
+      "rust_score": [
+        11
+      ],
+      "exact_score": [
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 64,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        11
+      ],
+      "exact_score": [
+        0,
+        11
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 65,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 65,
+      "objective": "tardiness",
+      "rust_score": [
+        10,
+        14
+      ],
+      "exact_score": [
+        10,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 66,
+      "objective": "makespan",
+      "rust_score": [
+        33
+      ],
+      "exact_score": [
+        33
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 66,
+      "objective": "tardiness",
+      "rust_score": [
+        32,
+        35
+      ],
+      "exact_score": [
+        32,
+        35
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 67,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 67,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        20
+      ],
+      "exact_score": [
+        0,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 68,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 68,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        21
+      ],
+      "exact_score": [
+        0,
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 69,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 69,
+      "objective": "tardiness",
+      "rust_score": [
+        22,
+        14
+      ],
+      "exact_score": [
+        22,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 70,
+      "objective": "makespan",
+      "rust_score": [
+        34
+      ],
+      "exact_score": [
+        34
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 70,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        34
+      ],
+      "exact_score": [
+        0,
+        34
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 71,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 71,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        19
+      ],
+      "exact_score": [
+        0,
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 72,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 72,
+      "objective": "tardiness",
+      "rust_score": [
+        29,
+        22
+      ],
+      "exact_score": [
+        29,
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 73,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 73,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        14
+      ],
+      "exact_score": [
+        0,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 74,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 74,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        9
+      ],
+      "exact_score": [
+        0,
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 75,
+      "objective": "makespan",
+      "rust_score": [
+        23
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 75,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        23
+      ],
+      "exact_score": [
+        0,
+        23
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 76,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 76,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        9
+      ],
+      "exact_score": [
+        0,
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 77,
+      "objective": "makespan",
+      "rust_score": [
+        12
+      ],
+      "exact_score": [
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 77,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        12
+      ],
+      "exact_score": [
+        0,
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 78,
+      "objective": "makespan",
+      "rust_score": [
+        29
+      ],
+      "exact_score": [
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 78,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        29
+      ],
+      "exact_score": [
+        0,
+        29
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 79,
+      "objective": "makespan",
+      "rust_score": [
+        25
+      ],
+      "exact_score": [
+        25
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 79,
+      "objective": "tardiness",
+      "rust_score": [
+        39,
+        26
+      ],
+      "exact_score": [
+        39,
+        26
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 80,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 80,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        14
+      ],
+      "exact_score": [
+        0,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 81,
+      "objective": "makespan",
+      "rust_score": [
+        14
+      ],
+      "exact_score": [
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 81,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        14
+      ],
+      "exact_score": [
+        0,
+        14
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 82,
+      "objective": "makespan",
+      "rust_score": [
+        28
+      ],
+      "exact_score": [
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 82,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        28
+      ],
+      "exact_score": [
+        0,
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 83,
+      "objective": "makespan",
+      "rust_score": [
+        18
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 83,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        18
+      ],
+      "exact_score": [
+        0,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 84,
+      "objective": "makespan",
+      "rust_score": [
+        24
+      ],
+      "exact_score": [
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 84,
+      "objective": "tardiness",
+      "rust_score": [
+        68,
+        24
+      ],
+      "exact_score": [
+        68,
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 85,
+      "objective": "makespan",
+      "rust_score": [
+        16
+      ],
+      "exact_score": [
+        16
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 85,
+      "objective": "tardiness",
+      "rust_score": [
+        28,
+        16
+      ],
+      "exact_score": [
+        28,
+        16
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 86,
+      "objective": "makespan",
+      "rust_score": [
+        36
+      ],
+      "exact_score": [
+        36
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 86,
+      "objective": "tardiness",
+      "rust_score": [
+        22,
+        36
+      ],
+      "exact_score": [
+        22,
+        36
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 87,
+      "objective": "makespan",
+      "rust_score": [
+        32
+      ],
+      "exact_score": [
+        32
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 87,
+      "objective": "tardiness",
+      "rust_score": [
+        49,
+        32
+      ],
+      "exact_score": [
+        49,
+        32
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 88,
+      "objective": "makespan",
+      "rust_score": [
+        12
+      ],
+      "exact_score": [
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 88,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        12
+      ],
+      "exact_score": [
+        0,
+        12
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 89,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 89,
+      "objective": "tardiness",
+      "rust_score": [
+        36,
+        19
+      ],
+      "exact_score": [
+        36,
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 90,
+      "objective": "makespan",
+      "rust_score": [
+        28
+      ],
+      "exact_score": [
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 90,
+      "objective": "tardiness",
+      "rust_score": [
+        75,
+        28
+      ],
+      "exact_score": [
+        75,
+        28
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 91,
+      "objective": "makespan",
+      "rust_score": [
+        24
+      ],
+      "exact_score": [
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 91,
+      "objective": "tardiness",
+      "rust_score": [
+        18,
+        24
+      ],
+      "exact_score": [
+        18,
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 92,
+      "objective": "makespan",
+      "rust_score": [
+        22
+      ],
+      "exact_score": [
+        22
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 92,
+      "objective": "tardiness",
+      "rust_score": [
+        47,
+        22
+      ],
+      "exact_score": [
+        34,
+        24
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 93,
+      "objective": "makespan",
+      "rust_score": [
+        21
+      ],
+      "exact_score": [
+        21
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 93,
+      "objective": "tardiness",
+      "rust_score": [
+        2,
+        27
+      ],
+      "exact_score": [
+        2,
+        27
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 94,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 94,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        20
+      ],
+      "exact_score": [
+        0,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 95,
+      "objective": "makespan",
+      "rust_score": [
+        19
+      ],
+      "exact_score": [
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 95,
+      "objective": "tardiness",
+      "rust_score": [
+        44,
+        19
+      ],
+      "exact_score": [
+        44,
+        19
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 96,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 96,
+      "objective": "tardiness",
+      "rust_score": [
+        1,
+        10
+      ],
+      "exact_score": [
+        1,
+        10
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 97,
+      "objective": "makespan",
+      "rust_score": [
+        18
+      ],
+      "exact_score": [
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 97,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        18
+      ],
+      "exact_score": [
+        0,
+        18
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 98,
+      "objective": "makespan",
+      "rust_score": [
+        6
+      ],
+      "exact_score": [
+        6
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 98,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        6
+      ],
+      "exact_score": [
+        0,
+        6
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 99,
+      "objective": "makespan",
+      "rust_score": [
+        9
+      ],
+      "exact_score": [
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 99,
+      "objective": "tardiness",
+      "rust_score": [
+        8,
+        9
+      ],
+      "exact_score": [
+        8,
+        9
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 100,
+      "objective": "makespan",
+      "rust_score": [
+        20
+      ],
+      "exact_score": [
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    },
+    {
+      "seed": 100,
+      "objective": "tardiness",
+      "rust_score": [
+        0,
+        20
+      ],
+      "exact_score": [
+        0,
+        20
+      ],
+      "exact_status": "OPTIMAL",
+      "valid": true
+    }
+  ],
+  "generator_version": 2,
+  "generator_seed": 1,
+  "cases_count": 100,
+  "resources_enabled": true,
+  "inventories_enabled": true,
+  "parameters": {
+    "rust_evaluations": 2000,
+    "rust_threads": 1,
+    "rust_seed": 1,
+    "rust_restarts": 8,
+    "oracle_seconds": 0.5,
+    "oracle_workers": 1,
+    "note": "Small known-feasible mixed-constraint instances; this is correctness/quality evidence for this generator, not a large-instance performance claim."
+  }
+}

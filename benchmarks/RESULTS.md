@@ -67,6 +67,22 @@ was not controlled. This sweep predates the cached-neighbor implementation and
 the additional resource/inventory constraints; it is retained as an initial
 observation, not a performance claim about every later revision.
 
+## Mixed-constraint correctness check
+
+The [mixed-constraint report](results/2026-12-16-mixed-crosscheck.json) contains
+100 seeded small problems with alternatives, DAGs, releases, setups, calendars,
+resource pools and inventory flows. Both objectives were checked. CP-SAT proved
+all 200 reference optima; Rust matched 194 with a 2,000-evaluation budget. Every
+returned schedule passed the independent checker, and no Rust optimality claim
+contradicted the exact reference.
+
+These are small, known-feasible generated instances. This result is not a
+large-instance optimality or performance claim.
+
+```sh
+python benchmarks/crosscheck.py --cases 100 --seconds .5 --output /tmp/crosscheck.json
+```
+
 ## Reproduce the GPU search
 
 Sources for these observations: revision `f33131ceb3e3692e833f04817415aeef5f543771`.
