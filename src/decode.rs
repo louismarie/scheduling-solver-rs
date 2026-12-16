@@ -1,3 +1,4 @@
+use crate::inventory::{Availability, InventoryChange, InventoryTimeline};
 use crate::model::{
     ErrorKind, Problem, ResourceUse, Schedule, ScheduledOperation, SolverError, TimeWindow,
     checked_add, setup_duration,
@@ -73,6 +74,8 @@ pub(crate) fn decode_prepared(
         .iter()
         .map(|resource| ResourceTimeline::new(resource.capacity))
         .collect();
+    let mut inventories = prepared.inventory_timelines.clone();
+    let mut deferred = Vec::new();
     let mut schedule = Schedule {
         operations: vec![
             ScheduledOperation {
@@ -87,7 +90,7 @@ pub(crate) fn decode_prepared(
         makespan: 0,
         weighted_tardiness: 0,
     };
-    while let Some((_, index)) = ready.pop_first() {
+    while let Some((priority, index)) = ready.pop_first() {
         let operation = &problem.operations[index];
         let alternative =
             &operation.alternatives[genome.machine_choices[index] % operation.alternatives.len()];
@@ -134,7 +137,21 @@ pub(crate) fn decode_prepared(
             } else {
                 (u64::MAX, None)
             };
-            let setup_start = if operation.resources.is_empty() {
+            let setup_start = if !prepared.inventory_changes[index].is_empty() {
+                first_inventory_slot(
+                    &OperationAvailability {
+                        resources: &resources,
+                        usages: &operation.resources,
+                        inventories: &inventories,
+                        changes: &prepared.inventory_changes[index],
+                    },
+                    calendar,
+                    earliest.max(previous_end),
+                    setup,
+                    length,
+                    limit,
+                )?
+            } else if operation.resources.is_empty() {
                 first_slot(calendar, earliest.max(previous_end), length, limit)
             } else {
                 first_resource_slot(
@@ -162,6 +179,10 @@ pub(crate) fn decode_prepared(
             break;
         }
         let Some((gap, setup_start, start, end, next)) = placed else {
+            if !operation.inputs.is_empty() {
+                deferred.push((priority, index));
+                continue;
+            }
             return Err(SolverError::new(
                 ErrorKind::Overflow,
                 format!("operation {index} cannot fit in the u64 time horizon"),
@@ -181,15 +202,89 @@ pub(crate) fn decode_prepared(
         for usage in &operation.resources {
             resources[usage.resource].reserve(start, end, usage.amount)?;
         }
+        for change in &prepared.inventory_changes[index] {
+            inventories[change.inventory].reserve(start, end, change.input, change.output)?;
+        }
         for &successor in &prepared.successors[index] {
             indegrees[successor] -= 1;
             if indegrees[successor] == 0 {
                 ready.insert((genome.priorities[successor], successor));
             }
         }
+        ready.extend(deferred.drain(..));
+    }
+    if !deferred.is_empty() {
+        return Err(SolverError::new(
+            ErrorKind::NoSchedule,
+            "no ready operation can be placed with the current inventory reservations; this does not prove infeasibility",
+        ));
     }
     schedule_totals(problem, &mut schedule)?;
     Ok(schedule)
+}
+
+struct OperationAvailability<'a> {
+    resources: &'a [ResourceTimeline],
+    usages: &'a [ResourceUse],
+    inventories: &'a [InventoryTimeline],
+    changes: &'a [InventoryChange],
+}
+
+fn first_inventory_slot(
+    availability: &OperationAvailability<'_>,
+    calendar: &[TimeWindow],
+    mut earliest: u64,
+    setup: u64,
+    length: u64,
+    limit: u64,
+) -> Result<Option<u64>, SolverError> {
+    loop {
+        let candidate = if availability.usages.is_empty() {
+            first_slot(calendar, earliest, length, limit)
+        } else {
+            first_resource_slot(
+                availability.resources,
+                availability.usages,
+                calendar,
+                earliest,
+                setup,
+                length,
+                limit,
+            )?
+        };
+        let Some(setup_start) = candidate else {
+            return Ok(None);
+        };
+        let start = checked_add(setup_start, setup)?;
+        let end = checked_add(setup_start, length)?;
+        let mut wait_until = None;
+        for change in availability.changes {
+            match availability.inventories[change.inventory].availability(
+                start,
+                end,
+                change.input,
+                change.output,
+            ) {
+                Availability::Ready => {}
+                Availability::At(time) => {
+                    wait_until = Some(wait_until.map_or(time, |current: u64| current.max(time)));
+                }
+                Availability::Unavailable => {
+                    return Ok(None);
+                }
+            }
+        }
+        let Some(until) = wait_until else {
+            return Ok(Some(setup_start));
+        };
+        let Some(next) = until.checked_sub(setup).filter(|&next| next > setup_start) else {
+            return Err(SolverError::new(
+                ErrorKind::NoSchedule,
+                "inventory search did not advance",
+            ));
+        };
+        earliest = next;
+    }
 }
 
 fn first_resource_slot(

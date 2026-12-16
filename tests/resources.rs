@@ -13,6 +13,8 @@ fn operation(index: usize, machine: usize, duration: u64, amount: u64) -> Operat
             resource: 0,
             amount,
         }],
+        inputs: Vec::new(),
+        outputs: Vec::new(),
     }
 }
 
@@ -35,6 +37,7 @@ fn problem(capacity: u64, operations: Vec<Operation>) -> Problem {
             id: "pool".into(),
             capacity,
         }],
+        inventories: Vec::new(),
     }
 }
 

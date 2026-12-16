@@ -1,7 +1,8 @@
+use crate::inventory::{InventoryChange, InventoryTimeline};
 use crate::model::{
     ErrorKind, LowerBounds, Problem, Schedule, SolverError, TimeWindow, checked_add, setup_duration,
 };
-use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 pub(crate) struct PreparedProblem<'a> {
     pub problem: &'a Problem,
@@ -11,6 +12,8 @@ pub(crate) struct PreparedProblem<'a> {
     pub remaining: Vec<u64>,
     pub calendars: Vec<Vec<TimeWindow>>,
     pub bounds: LowerBounds,
+    pub inventory_changes: Vec<Vec<InventoryChange>>,
+    pub inventory_timelines: Vec<InventoryTimeline>,
 }
 
 pub fn validate_problem(problem: &Problem) -> Result<(), SolverError> {
@@ -23,6 +26,24 @@ pub fn lower_bounds(problem: &Problem) -> Result<LowerBounds, SolverError> {
 
 pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverError> {
     let invalid = |message| SolverError::new(ErrorKind::InvalidProblem, message);
+    let mut inventory_ids = HashSet::new();
+    for (index, inventory) in problem.inventories.iter().enumerate() {
+        if inventory.id.trim().is_empty() || !inventory_ids.insert(&inventory.id) {
+            return Err(invalid(format!(
+                "inventory {index} has an empty or duplicate id"
+            )));
+        }
+        if inventory.supplies.iter().any(|supply| supply.quantity == 0) {
+            return Err(invalid(format!(
+                "inventory {index} has a zero-quantity supply"
+            )));
+        }
+    }
+    let inventory_timelines = problem
+        .inventories
+        .iter()
+        .map(InventoryTimeline::new)
+        .collect::<Result<Vec<_>, _>>()?;
     let mut resource_ids = HashSet::new();
     for (index, resource) in problem.resources.iter().enumerate() {
         if resource.id.trim().is_empty()
@@ -70,6 +91,7 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
         calendars.push(calendar);
     }
     let count = problem.operations.len();
+    let mut inventory_changes = Vec::with_capacity(count);
     let mut ids = HashSet::new();
     let mut indegrees = vec![0; count];
     let mut successors = vec![Vec::new(); count];
@@ -107,6 +129,31 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
             minimum = minimum.min(alternative.duration);
         }
         min_durations.push(minimum);
+        let mut changes = BTreeMap::new();
+        for (is_input, usages) in [(true, &operation.inputs), (false, &operation.outputs)] {
+            let mut inventories = HashSet::new();
+            for usage in usages {
+                if usage.inventory >= problem.inventories.len()
+                    || usage.quantity == 0
+                    || !inventories.insert(usage.inventory)
+                {
+                    return Err(invalid(format!(
+                        "operation {index} has an unknown, duplicate or zero-quantity inventory use"
+                    )));
+                }
+                let change = changes.entry(usage.inventory).or_insert(InventoryChange {
+                    inventory: usage.inventory,
+                    input: 0,
+                    output: 0,
+                });
+                if is_input {
+                    change.input = usage.quantity;
+                } else {
+                    change.output = usage.quantity;
+                }
+            }
+        }
+        inventory_changes.push(changes.into_values().collect());
         let mut resources = HashSet::new();
         for usage in &operation.resources {
             let Some(resource) = problem.resources.get(usage.resource) else {
@@ -213,6 +260,8 @@ pub(crate) fn prepare(problem: &Problem) -> Result<PreparedProblem<'_>, SolverEr
         remaining,
         calendars,
         bounds: bound,
+        inventory_changes,
+        inventory_timelines,
     })
 }
 
@@ -229,6 +278,17 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
     let mut entries = vec![None; problem.operations.len()];
     let mut machine_entries = vec![Vec::new(); problem.machines.len()];
     let mut resource_events = vec![Vec::new(); problem.resources.len()];
+    let mut inventory_events =
+        vec![BTreeMap::<u64, (u128, u128)>::new(); problem.inventories.len()];
+    for (index, inventory) in problem.inventories.iter().enumerate() {
+        for supply in &inventory.supplies {
+            let event = inventory_events[index].entry(supply.at).or_default();
+            event.0 = event
+                .0
+                .checked_add(u128::from(supply.quantity))
+                .ok_or_else(SolverError::overflow)?;
+        }
+    }
     for entry in &schedule.operations {
         if entry.operation >= entries.len() || entry.machine >= machine_entries.len() {
             return Err(invalid(
@@ -270,6 +330,24 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
         for usage in &operation.resources {
             resource_events[usage.resource].push((entry.start, true, usage.amount));
             resource_events[usage.resource].push((entry.end, false, usage.amount));
+        }
+        for usage in &operation.inputs {
+            let event = inventory_events[usage.inventory]
+                .entry(entry.start)
+                .or_default();
+            event.1 = event
+                .1
+                .checked_add(u128::from(usage.quantity))
+                .ok_or_else(SolverError::overflow)?;
+        }
+        for usage in &operation.outputs {
+            let event = inventory_events[usage.inventory]
+                .entry(entry.end)
+                .or_default();
+            event.0 = event
+                .0
+                .checked_add(u128::from(usage.quantity))
+                .ok_or_else(SolverError::overflow)?;
         }
     }
     let mut makespan = 0;
@@ -348,6 +426,20 @@ pub fn validate_schedule(problem: &Problem, schedule: &Schedule) -> Result<(), S
         }
     }
     let tardiness = u64::try_from(tardiness).map_err(|_| SolverError::overflow())?;
+    for (index, events) in inventory_events.into_iter().enumerate() {
+        let mut stock = u128::from(problem.inventories[index].initial);
+        for (_, (credits, debits)) in events {
+            stock = if credits >= debits {
+                stock
+                    .checked_add(credits - debits)
+                    .ok_or_else(SolverError::overflow)?
+            } else {
+                stock
+                    .checked_sub(debits - credits)
+                    .ok_or_else(|| invalid(format!("inventory {index} has negative stock")))?
+            };
+        }
+    }
     if makespan != schedule.makespan || tardiness != schedule.weighted_tardiness {
         return Err(invalid(
             "schedule objective totals do not match its entries".to_owned(),
